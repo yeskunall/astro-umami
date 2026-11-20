@@ -3,3 +3,5 @@
 /node_modules/
 /playwright-report/
 /test-results/
+/fixtures/production/dist-*/
+/fixtures/production/.astro/

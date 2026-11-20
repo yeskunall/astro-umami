@@ -41,6 +41,8 @@
   "scripts": {
     "build": "tsdown src/index.ts --dts --minify --platform neutral --target node22",
     "dev": "tsdown src/index.ts --no-clean --platform neutral --watch --target node22",
+    "test": "node --test test/*.test.ts",
+    "test:types": "tsc -p tsconfig.test.json",
     "types:check": "tsc --noEmit"
   },
   "peerDependencies": {
