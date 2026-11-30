@@ -29,7 +29,7 @@ jobs:
         with:
           fetch-depth: 1
       - name: Run agent
-        uses: pullfrog/pullfrog@1f9a2b759b9328677661afb465550adeff6e5b58 # v0.1.139
+        uses: pullfrog/pullfrog@6c7f71f5f3883690dbf2d5a88663da12f4cc4712 # v0.1.149
         with:
           prompt: ${{ inputs.prompt }}
           model: openrouter/deepseek/deepseek-v4.1-flash-1017
