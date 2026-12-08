@@ -171,6 +171,10 @@ async function getInjectableWebAnalyticsContent({
     );
   }
 
+  if (salt && saltRotation) {
+    logger.warn("Both `salt` and `saltRotation` are set. `salt` wins, so `saltRotation` is ignored.");
+  }
+
   const hostname = new URL(endpointUrl).hostname;
   const src = `https://${hostname}/${trackerScriptName}`;
   const configAsString = [

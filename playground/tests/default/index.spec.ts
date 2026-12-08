@@ -13,6 +13,7 @@ const tag = "spring \"sale\" from C:\\temp\n</script><script>window.umamiBrokeOu
 async function getScript(
   options: Parameters<typeof umami>[0],
   command: "dev" | "build" = "build",
+  onWarn: (message: string) => void = () => {},
 ) {
   let script = "";
   const integration = umami(options);
@@ -22,7 +23,7 @@ async function getScript(
     injectScript: (_stage: string, content: string) => {
       script = content;
     },
-    logger: { error: () => {} },
+    logger: { error: () => {}, warn: onWarn },
   } as never);
 
   return script;
@@ -312,6 +313,30 @@ test("invalid `saltRotation` throws in the browser in development", async () => 
   expect(script).toContain("throw new Error");
   expect(script).toContain("Invalid `saltRotation` option");
   expect(script).not.toContain("data-salt-rotation");
+});
+
+test("`salt` with `saltRotation` warns that rotation is ignored", async () => {
+  const warnings: string[] = [];
+
+  await getScript(
+    { id: "94db1cb1-74f4-4a40-ad6c-962362670409", salt: "2026-10-30", saltRotation: "daily" },
+    "build",
+    message => warnings.push(message),
+  );
+
+  expect(warnings).toHaveLength(1);
+  expect(warnings[0]).toContain("`saltRotation` is ignored");
+});
+
+test("`saltRotation` without a non-empty `salt` does not warn", async () => {
+  const warnings: string[] = [];
+  const onWarn = (message: string) => warnings.push(message);
+
+  await getScript({ id: "94db1cb1-74f4-4a40-ad6c-962362670409", salt: "2026-10-30" }, "build", onWarn);
+  await getScript({ id: "94db1cb1-74f4-4a40-ad6c-962362670409", saltRotation: "daily" }, "build", onWarn);
+  await getScript({ id: "94db1cb1-74f4-4a40-ad6c-962362670409", salt: "", saltRotation: "daily" }, "build", onWarn);
+
+  expect(warnings).toHaveLength(0);
 });
 
 test("`tag` matches", async ({ page }) => {
