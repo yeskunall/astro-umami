@@ -315,6 +315,19 @@ test("invalid `saltRotation` throws in the browser in development", async () => 
   expect(script).not.toContain("data-salt-rotation");
 });
 
+test("invalid `saltRotation` cannot break out of the injected script", async () => {
+  const script = await getScript(
+    {
+      id: "94db1cb1-74f4-4a40-ad6c-962362670409",
+      saltRotation: "</script><script>window.umamiBrokeOut = true</script>",
+    } as never,
+    "dev",
+  );
+
+  expect(script).toContain("\\u003C/script>");
+  expect(script).not.toContain("</script>");
+});
+
 test("`salt` with `saltRotation` warns that rotation is ignored", async () => {
   const warnings: string[] = [];
 

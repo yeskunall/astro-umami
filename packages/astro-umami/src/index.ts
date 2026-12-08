@@ -4,10 +4,6 @@ type OptionalExceptFor<T, K extends keyof T> = {
   [P in keyof T]: P extends K ? T[P] : T[P] | undefined;
 } & Pick<T, K>;
 
-const saltRotationValues = ["hourly", "daily", "weekly", "monthly"] as const;
-
-type SaltRotation = (typeof saltRotationValues)[number];
-
 interface UmamiOptions {
   /**
    * By default, Umami initializes pageview tracking, click tracking, path change detection, and optional features like performance tracking. Set this to `false` only if you want to disable tracker initialization entirely and send data yourself using the [tracker functions](https://docs.umami.is/docs/tracker-functions).
@@ -112,6 +108,10 @@ interface Options extends UmamiOptions {
   withPartytown?: boolean;
 }
 
+const saltRotationValues = ["hourly", "daily", "weekly", "monthly"] as const;
+
+type SaltRotation = (typeof saltRotationValues)[number];
+
 // Serialize a value as a JavaScript string literal that is safe to embed in the
 // inline script. JSON handles quotes, backslashes, and control characters; `<`
 // is escaped as well because only `<` can close the surrounding `<script>`.
@@ -156,7 +156,7 @@ async function getInjectableWebAnalyticsContent({
 
     return `
       (function () {
-        throw new Error(${JSON.stringify(`[astro-umami] ${message}`)});
+        throw new Error(${toInlineScriptLiteral(`[astro-umami] ${message}`)});
       })()
     `;
   };
@@ -192,7 +192,7 @@ async function getInjectableWebAnalyticsContent({
       : "",
     performance ? `script.setAttribute("data-performance", "${performance}")` : "",
     salt ? `script.setAttribute("data-salt", ${toInlineScriptLiteral(salt)})` : "",
-    saltRotation ? `script.setAttribute("data-salt-rotation", "${saltRotation}")` : "",
+    saltRotation ? `script.setAttribute("data-salt-rotation", ${toInlineScriptLiteral(saltRotation)})` : "",
     tag ? `script.setAttribute("data-tag", ${toInlineScriptLiteral(tag)})` : "",
     withPartytown ? `script.setAttribute("type", "text/partytown")` : "",
   ]
