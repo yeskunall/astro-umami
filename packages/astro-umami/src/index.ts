@@ -4,9 +4,9 @@ type OptionalExceptFor<T, K extends keyof T> = {
   [P in keyof T]: P extends K ? T[P] : T[P] | undefined;
 } & Pick<T, K>;
 
-type SaltRotation = "hourly" | "daily" | "weekly" | "monthly";
+const saltRotationValues = ["hourly", "daily", "weekly", "monthly"] as const;
 
-const saltRotationValues: SaltRotation[] = ["hourly", "daily", "weekly", "monthly"];
+type SaltRotation = (typeof saltRotationValues)[number];
 
 interface UmamiOptions {
   /**
@@ -147,9 +147,7 @@ async function getInjectableWebAnalyticsContent({
     withPartytown = false,
   } = options;
 
-  if (typeof id !== "string" || id.trim() === "") {
-    const message = "The `id` option is required.";
-
+  const configError = (message: string) => {
     if (mode === "production") {
       throw new Error(message);
     }
@@ -161,10 +159,14 @@ async function getInjectableWebAnalyticsContent({
         throw new Error(${JSON.stringify(`[astro-umami] ${message}`)});
       })()
     `;
+  };
+
+  if (typeof id !== "string" || id.trim() === "") {
+    return configError("The `id` option is required.");
   }
 
   if (saltRotation !== undefined && !saltRotationValues.includes(saltRotation)) {
-    throw new Error(
+    return configError(
       `Invalid \`saltRotation\` option: ${JSON.stringify(saltRotation)}. Expected one of ${saltRotationValues.join(", ")}.`,
     );
   }

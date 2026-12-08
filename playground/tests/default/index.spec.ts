@@ -281,6 +281,39 @@ test("`saltRotation` matches", async ({ page }) => {
   expect(saltRotation).toBe("daily");
 });
 
+test("`salt` alone omits `data-salt-rotation`", async () => {
+  const script = await getScript({ id: "94db1cb1-74f4-4a40-ad6c-962362670409", salt: "2026-10-30" });
+
+  expect(script).toContain("\"data-salt\"");
+  expect(script).not.toContain("data-salt-rotation");
+});
+
+test("`saltRotation` alone omits `data-salt`", async () => {
+  const script = await getScript({ id: "94db1cb1-74f4-4a40-ad6c-962362670409", saltRotation: "weekly" });
+
+  expect(script).toContain("\"data-salt-rotation\"");
+  expect(script).not.toContain("\"data-salt\"");
+});
+
+test("invalid `saltRotation` fails the build", async () => {
+  for (const saltRotation of ["yearly", "DAILY", 1]) {
+    await expect(getScript({ id: "94db1cb1-74f4-4a40-ad6c-962362670409", saltRotation } as never))
+      .rejects
+      .toThrow(/`saltRotation` option/);
+  }
+});
+
+test("invalid `saltRotation` throws in the browser in development", async () => {
+  const script = await getScript(
+    { id: "94db1cb1-74f4-4a40-ad6c-962362670409", saltRotation: "yearly" } as never,
+    "dev",
+  );
+
+  expect(script).toContain("throw new Error");
+  expect(script).toContain("Invalid `saltRotation` option");
+  expect(script).not.toContain("data-salt-rotation");
+});
+
 test("`tag` matches", async ({ page }) => {
   await page.goto("/");
 
