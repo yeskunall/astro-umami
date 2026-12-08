@@ -20,7 +20,7 @@
   "devDependencies": {
     "@astrojs/check": "0.9.12",
     "@playwright/test": "1.65.2",
-    "@types/node": "26.6.6",
+    "@types/node": "26.6.11",
     "playwright": "1.65.2",
     "typescript": "catalog:"
   }
