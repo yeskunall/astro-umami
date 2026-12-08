@@ -71,7 +71,7 @@ interface UmamiOptions {
   /**
    * A value mixed into the server’s session salt. Visitors with different salts get different session IDs, so changing the value starts new sessions. For example, a salt of `2026-10-30` that you change every day rotates sessions daily.
    *
-   * The salt is only used when the server sets `ENABLE_CLIENT_SALT`. It adds to the server salt and never replaces it, so it can split sessions further but cannot merge them. When both `salt` and `saltRotation` are set, `salt` wins.
+   * The salt is only used when the server sets [`ENABLE_CLIENT_SALT`](https://docs.umami.is/docs/environment-variables#enable_client_salt). It adds to the server salt and never replaces it, so it can split sessions further but cannot merge them. When both `salt` and `saltRotation` are set, `salt` wins.
    *
    * @see [https://docs.umami.is/docs/tracker-configuration#data-salt](https://docs.umami.is/docs/tracker-configuration#data-salt)
    */
@@ -79,7 +79,7 @@ interface UmamiOptions {
   /**
    * Generates the salt from the current UTC time instead of a fixed value. Accepts `hourly`, `daily`, `weekly`, or `monthly`. Weeks start on Sunday. The salt is recalculated for every request, so a page that stays open still rotates.
    *
-   * This setting is ignored when `salt` is set. Like `salt`, it only takes effect when the server sets `ENABLE_CLIENT_SALT`.
+   * This setting is ignored when `salt` is set. Like `salt`, it only takes effect when the server sets [`ENABLE_CLIENT_SALT`](https://docs.umami.is/docs/environment-variables#enable_client_salt).
    *
    * @see [https://docs.umami.is/docs/tracker-configuration#data-salt-rotation](https://docs.umami.is/docs/tracker-configuration#data-salt-rotation)
    */
