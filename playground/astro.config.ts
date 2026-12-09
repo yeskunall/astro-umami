@@ -23,6 +23,7 @@ export default defineConfig({
             autotrack: false,
             beforeSendHandler: "beforeSendHandler",
             doNotTrack: true,
+            errors: true,
             excludeHash: true,
             excludeSearch: true,
             fetchCredentials: "include",

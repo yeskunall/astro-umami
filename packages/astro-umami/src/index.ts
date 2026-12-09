@@ -45,6 +45,14 @@ interface UmamiOptions {
    */
   endpointUrl?: string;
   /**
+   * Enable automatic capture of uncaught JavaScript exceptions and unhandled promise rejections. This is also required for manual reporting with `umami.captureException()`. Error tracking works without automatic pageviews. In development, set `enabledInDevelopment` to send errors.
+   *
+   * @default false
+   * @see [Tracker configuration](https://docs.umami.is/docs/tracker-configuration#data-errors)
+   * @see [Error tracking](https://docs.umami.is/docs/error-tracking)
+   */
+  errors?: boolean;
+  /**
    * Set this if you don’t want to collect the hash value from the URL.
    */
   excludeHash?: boolean;
@@ -54,6 +62,8 @@ interface UmamiOptions {
   excludeSearch?: boolean;
   /**
    * Sets the [`credentials`](https://developer.mozilla.org/en-US/docs/Web/API/RequestInit#credentials) mode for the requests the tracker sends. The default is `omit`. Use `include` if a proxy in front of your Umami collection endpoint needs cookies.
+   *
+   * In Umami v3.5.0, error collector requests always use `omit` and are unaffected by this option.
    *
    * @default omit
    * @see [https://docs.umami.is/docs/tracker-configuration#data-fetch-credentials](https://docs.umami.is/docs/tracker-configuration#data-fetch-credentials)
@@ -141,6 +151,7 @@ async function getInjectableWebAnalyticsContent({
     doNotTrack = false,
     enabledInDevelopment = false,
     endpointUrl = "https://cloud.umami.is",
+    errors = false,
     excludeHash = false,
     excludeSearch = false,
     fetchCredentials,
@@ -198,6 +209,7 @@ async function getInjectableWebAnalyticsContent({
       ? `script.setAttribute("data-domains", ${toInlineScriptLiteral(domains.join(","))})`
       : "",
     doNotTrack ? `script.setAttribute("data-do-not-track", "${doNotTrack}")` : "",
+    errors ? `script.setAttribute("data-errors", "${errors}")` : "",
     excludeHash ? `script.setAttribute("data-exclude-hash", "${excludeHash}")` : "",
     excludeSearch ? `script.setAttribute("data-exclude-search", "${excludeSearch}")` : "",
     fetchCredentials !== undefined
