@@ -120,9 +120,6 @@ interface Options extends UmamiOptions {
 const FETCH_CREDENTIALS_VALUES = ["omit", "same-origin", "include"] as const;
 const SALT_ROTATION_VALUES = ["hourly", "daily", "weekly", "monthly"] as const;
 
-// Serialize a value as a JavaScript string literal that is safe to embed in the
-// inline script. JSON handles quotes, backslashes, and control characters; `<`
-// is escaped as well because only `<` can close the surrounding `<script>`.
 const toInlineScriptLiteral = (value: string) =>
   JSON.stringify(value).replace(/</g, "\\u003C");
 
@@ -180,10 +177,6 @@ async function getInjectableWebAnalyticsContent({
     );
   }
 
-  // Validate so an unsupported value cannot reach Umami, where the tracker
-  // would reject the Fetch credentials mode and silently drop events. Do not
-  // serialize the rejected value: `JSON.stringify` throws for values like
-  // BigInts and circular objects, which would hide this message.
   if (fetchCredentials !== undefined && !FETCH_CREDENTIALS_VALUES.includes(fetchCredentials)) {
     return configError(
       `Invalid \`fetchCredentials\` option. Expected one of ${FETCH_CREDENTIALS_VALUES.map(value => `\`${value}\``).join(", ")}.`,
