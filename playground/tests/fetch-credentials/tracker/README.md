@@ -39,7 +39,7 @@ sed \
 {
   printf '%s\n' '/*! Umami tracker v3.4.1 | MIT License | https://github.com/umami-software/umami/blob/v3.4.1/src/tracker/index.ts */'
   cat /tmp/umami-tracker-build/script.js
-} > playground/fixtures/production/tracker/script.js
+} > playground/tests/fetch-credentials/tracker/script.js
 ```
 
 The current `script.js` has SHA-256 `e9e2fe762d09ec34ec6cb3a7f1e875740bb0eacc7ee33f1fbcae1a2dfef77c6e`.

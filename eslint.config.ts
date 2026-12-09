@@ -33,8 +33,7 @@ export default defineConfig(
     ignores: [
       "**/.astro/**",
       "**/dist/**",
-      "playground/fixtures/production/dist-*/**",
-      "playground/fixtures/production/tracker/**",
+      "playground/tests/fetch-credentials/tracker/**",
     ],
   },
   {
