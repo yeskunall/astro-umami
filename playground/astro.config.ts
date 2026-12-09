@@ -25,6 +25,7 @@ export default defineConfig({
             doNotTrack: true,
             excludeHash: true,
             excludeSearch: true,
+            fetchCredentials: "include",
             id: "94db1cb1-74f4-4a40-ad6c-962362670409",
             domains: ["example.com", "com.example"],
             hostUrl: "https://analytics.eu.umami.is",

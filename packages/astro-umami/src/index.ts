@@ -4,6 +4,7 @@ type OptionalExceptFor<T, K extends keyof T> = {
   [P in keyof T]: P extends K ? T[P] : T[P] | undefined;
 } & Pick<T, K>;
 
+type FetchCredentials = (typeof FETCH_CREDENTIALS_VALUES)[number];
 type SaltRotation = (typeof SALT_ROTATION_VALUES)[number];
 
 interface UmamiOptions {
@@ -51,6 +52,13 @@ interface UmamiOptions {
    * Set this if you don’t want to collect search parameters from the URL.
    */
   excludeSearch?: boolean;
+  /**
+   * Sets the [`credentials`](https://developer.mozilla.org/en-US/docs/Web/API/RequestInit#credentials) mode for the requests the tracker sends. The default is `omit`. Use `include` if a proxy in front of your Umami collection endpoint needs cookies.
+   *
+   * @default omit
+   * @see [https://docs.umami.is/docs/tracker-configuration#data-fetch-credentials](https://docs.umami.is/docs/tracker-configuration#data-fetch-credentials)
+   */
+  fetchCredentials?: FetchCredentials;
   /**
    * Override the location where your analytics data is sent.
    */
@@ -110,11 +118,9 @@ interface Options extends UmamiOptions {
   withPartytown?: boolean;
 }
 
+const FETCH_CREDENTIALS_VALUES = ["omit", "same-origin", "include"] as const;
 const SALT_ROTATION_VALUES = ["hourly", "daily", "weekly", "monthly"] as const;
 
-// Serialize a value as a JavaScript string literal that is safe to embed in the
-// inline script. JSON handles quotes, backslashes, and control characters; `<`
-// is escaped as well because only `<` can close the surrounding `<script>`.
 const toInlineScriptLiteral = (value: string) =>
   JSON.stringify(value).replace(/</g, "\\u003C");
 
@@ -137,6 +143,7 @@ async function getInjectableWebAnalyticsContent({
     endpointUrl = "https://cloud.umami.is",
     excludeHash = false,
     excludeSearch = false,
+    fetchCredentials,
     hostUrl = "https://cloud.umami.is",
     id,
     performance = false,
@@ -171,6 +178,12 @@ async function getInjectableWebAnalyticsContent({
     );
   }
 
+  if (fetchCredentials !== undefined && !FETCH_CREDENTIALS_VALUES.includes(fetchCredentials)) {
+    return configError(
+      `Invalid \`fetchCredentials\` option. Expected one of ${FETCH_CREDENTIALS_VALUES.map(value => `\`${value}\``).join(", ")}.`,
+    );
+  }
+
   if (salt && saltRotation) {
     logger.warn("Both `salt` and `saltRotation` are set. `salt` wins, so `saltRotation` is ignored.");
   }
@@ -187,6 +200,9 @@ async function getInjectableWebAnalyticsContent({
     doNotTrack ? `script.setAttribute("data-do-not-track", "${doNotTrack}")` : "",
     excludeHash ? `script.setAttribute("data-exclude-hash", "${excludeHash}")` : "",
     excludeSearch ? `script.setAttribute("data-exclude-search", "${excludeSearch}")` : "",
+    fetchCredentials !== undefined
+      ? `script.setAttribute("data-fetch-credentials", ${toInlineScriptLiteral(fetchCredentials)})`
+      : "",
     hostUrl !== "https://cloud.umami.is"
       ? `script.setAttribute("data-host-url", ${toInlineScriptLiteral(hostUrl)})`
       : "",
