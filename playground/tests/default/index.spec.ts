@@ -140,6 +140,10 @@ test("`environment` preserves special characters without escaping the inline scr
 test("an explicitly empty `environment` is emitted", async ({ page }) => {
   const script = await getScript({ id: "test", environment: "" });
 
+  await page.route("https://cloud.umami.is/script.js", route => route.fulfill({
+    contentType: "application/javascript",
+    body: "",
+  }));
   await page.setContent(`<head><script>${script}</script></head>`);
   await expect(page.locator("script[data-website-id]")).toHaveAttribute("data-environment", "");
 });
