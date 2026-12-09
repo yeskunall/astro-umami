@@ -4,6 +4,8 @@ type OptionalExceptFor<T, K extends keyof T> = {
   [P in keyof T]: P extends K ? T[P] : T[P] | undefined;
 } & Pick<T, K>;
 
+const FETCH_CREDENTIALS_VALUES = ["omit", "same-origin", "include"] as const;
+type FetchCredentials = (typeof FETCH_CREDENTIALS_VALUES)[number];
 type SaltRotation = (typeof SALT_ROTATION_VALUES)[number];
 
 interface UmamiOptions {
@@ -56,7 +58,7 @@ interface UmamiOptions {
    * If omitted, Umami defaults to `omit`.
    * @see https://docs.umami.is/docs/tracker-configuration#data-fetch-credentials
    */
-  fetchCredentials?: "omit" | "same-origin" | "include";
+  fetchCredentials?: FetchCredentials;
   /**
    * Override the location where your analytics data is sent.
    */
@@ -175,6 +177,16 @@ async function getInjectableWebAnalyticsContent({
   if (saltRotation !== undefined && !SALT_ROTATION_VALUES.includes(saltRotation)) {
     return configError(
       `Invalid \`saltRotation\` option: ${JSON.stringify(saltRotation)}. Expected one of ${SALT_ROTATION_VALUES.join(", ")}.`,
+    );
+  }
+
+  // Validate so an unsupported value cannot reach Umami, where the tracker
+  // would reject the Fetch credentials mode and silently drop events. Do not
+  // serialize the rejected value: `JSON.stringify` throws for values like
+  // BigInts and circular objects, which would hide this message.
+  if (fetchCredentials !== undefined && !FETCH_CREDENTIALS_VALUES.includes(fetchCredentials)) {
+    return configError(
+      `Invalid \`fetchCredentials\` option. Expected one of ${FETCH_CREDENTIALS_VALUES.map(value => `\`${value}\``).join(", ")}.`,
     );
   }
 
