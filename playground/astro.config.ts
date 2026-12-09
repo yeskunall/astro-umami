@@ -31,6 +31,7 @@ export default defineConfig({
             domains: ["example.com", "com.example"],
             hostUrl: "https://analytics.eu.umami.is",
             performance: true,
+            release: "web@1.4.2 \"preview\"\\branch\n</script>",
             salt: "2026-10-30\"\\</script>",
             saltRotation: "daily",
             tag: "spring \"sale\" from C:\\temp\n</script><script>window.umamiBrokeOut = true</script>",

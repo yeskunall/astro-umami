@@ -16,6 +16,7 @@ test("`autoPageview` disabled", async ({ page }) => {
       autoTrack: script?.attributes.getNamedItem("data-auto-track")?.textContent,
       environment: script?.attributes.getNamedItem("data-environment")?.textContent,
       fetchCredentials: script?.attributes.getNamedItem("data-fetch-credentials")?.textContent,
+      release: script?.attributes.getNamedItem("data-release")?.textContent,
       salt: script?.attributes.getNamedItem("data-salt")?.textContent,
       saltRotation: script?.attributes.getNamedItem("data-salt-rotation")?.textContent,
     };
@@ -26,6 +27,7 @@ test("`autoPageview` disabled", async ({ page }) => {
   expect(attributes.autoTrack).toBeUndefined();
   expect(attributes.environment).toBeUndefined();
   expect(attributes.fetchCredentials).toBeUndefined();
+  expect(attributes.release).toBeUndefined();
   expect(attributes.salt).toBeUndefined();
   expect(attributes.saltRotation).toBeUndefined();
 });
