@@ -75,6 +75,12 @@ interface UmamiOptions {
    */
   performance?: boolean;
   /**
+   * Label captured errors with a release or version so you can filter issues by release. Umami limits the label to 100 characters and only uses it when [error tracking](https://docs.umami.is/docs/error-tracking) is enabled.
+   *
+   * @see [https://docs.umami.is/docs/tracker-configuration#data-release](https://docs.umami.is/docs/tracker-configuration#data-release)
+   */
+  release?: string;
+  /**
    * A value mixed into the server’s session salt. Visitors with different salts get different session IDs, so changing the value starts new sessions. For example, a salt of `2026-10-30` that you change every day rotates sessions daily.
    *
    * The salt is only used when the server sets [`ENABLE_CLIENT_SALT`](https://docs.umami.is/docs/environment-variables#enable_client_salt). It adds to the server salt and never replaces it, so it can split sessions further but cannot merge them. When both `salt` and `saltRotation` are set, `salt` wins.
@@ -147,6 +153,7 @@ async function getInjectableWebAnalyticsContent({
     hostUrl = "https://cloud.umami.is",
     id,
     performance = false,
+    release,
     salt,
     saltRotation,
     tag,
@@ -207,6 +214,7 @@ async function getInjectableWebAnalyticsContent({
       ? `script.setAttribute("data-host-url", ${toInlineScriptLiteral(hostUrl)})`
       : "",
     performance ? `script.setAttribute("data-performance", "${performance}")` : "",
+    release !== undefined ? `script.setAttribute("data-release", ${toInlineScriptLiteral(release)})` : "",
     salt ? `script.setAttribute("data-salt", ${toInlineScriptLiteral(salt)})` : "",
     saltRotation ? `script.setAttribute("data-salt-rotation", ${toInlineScriptLiteral(saltRotation)})` : "",
     tag ? `script.setAttribute("data-tag", ${toInlineScriptLiteral(tag)})` : "",
