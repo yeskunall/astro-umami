@@ -45,6 +45,15 @@ interface UmamiOptions {
    */
   endpointUrl?: string;
   /**
+   * Attach an environment to every captured error, so you can filter issues by environment.
+   * Only used when `data-errors` is enabled.
+   *
+   * @defaultValue `production`
+   * @remarks It has a 50-character limit
+   * @see [https://docs.umami.is/docs/tracker-configuration#data-environment](https://docs.umami.is/docs/tracker-configuration#data-environment)
+   */
+  environment?: string;
+  /**
    * Set this if you don’t want to collect the hash value from the URL.
    */
   excludeHash?: boolean;
@@ -147,6 +156,7 @@ async function getInjectableWebAnalyticsContent({
     doNotTrack = false,
     enabledInDevelopment = false,
     endpointUrl = "https://cloud.umami.is",
+    environment,
     excludeHash = false,
     excludeSearch = false,
     fetchCredentials,
@@ -205,6 +215,9 @@ async function getInjectableWebAnalyticsContent({
       ? `script.setAttribute("data-domains", ${toInlineScriptLiteral(domains.join(","))})`
       : "",
     doNotTrack ? `script.setAttribute("data-do-not-track", "${doNotTrack}")` : "",
+    environment !== undefined
+      ? `script.setAttribute("data-environment", ${toInlineScriptLiteral(environment)})`
+      : "",
     excludeHash ? `script.setAttribute("data-exclude-hash", "${excludeHash}")` : "",
     excludeSearch ? `script.setAttribute("data-exclude-search", "${excludeSearch}")` : "",
     fetchCredentials !== undefined

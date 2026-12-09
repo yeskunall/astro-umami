@@ -23,6 +23,7 @@ export default defineConfig({
             autotrack: false,
             beforeSendHandler: "beforeSendHandler",
             doNotTrack: true,
+            environment: "staging \"preview\"\\\n</script><script>window.environmentBrokeOut = true</script>",
             excludeHash: true,
             excludeSearch: true,
             fetchCredentials: "include",
