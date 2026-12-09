@@ -48,8 +48,8 @@ interface UmamiOptions {
    * Attach an environment to every captured error, so you can filter issues by environment.
    * Only used when `data-errors` is enabled.
    *
-   * @remarks Maximum length: 50 characters.
-   * @defaultValue `"production"`
+   * @remarks: It has a 50-character limit
+   * @defaultValue `production`
    * @see [Tracker configuration](https://docs.umami.is/docs/tracker-configuration#data-environment)
    * @see [Error tracking](https://docs.umami.is/docs/error-tracking)
    */
