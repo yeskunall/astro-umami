@@ -85,10 +85,9 @@ interface UmamiOptions {
   performance?: boolean;
   /**
    * Attach a release or version to every captured error, so you can filter issues by release.
-   * Only used when `data-errors` is enabled.
+   * Only used when [`data-errors`](https://docs.umami.is/docs/tracker-configuration#data-errors) is enabled.
    *
    * @remarks It has a 100-character limit
-   * @see [https://docs.umami.is/docs/tracker-configuration#data-errors](https://docs.umami.is/docs/tracker-configuration#data-errors)
    * @see [https://docs.umami.is/docs/tracker-configuration#data-release](https://docs.umami.is/docs/tracker-configuration#data-release)
    */
   release?: string;
