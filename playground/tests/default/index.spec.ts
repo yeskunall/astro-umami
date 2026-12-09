@@ -127,6 +127,12 @@ test("`excludeSearch` enabled", async ({ page }) => {
   expect(src).toBe("true");
 });
 
+test("`fetchCredentials` sets the tracker attribute", async ({ page }) => {
+  await page.goto("/");
+
+  await expect(page.locator("script[data-website-id]")).toHaveAttribute("data-fetch-credentials", "include");
+});
+
 test("`src` matches", async ({ page }) => {
   await page.goto("/");
 

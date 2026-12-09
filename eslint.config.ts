@@ -29,13 +29,7 @@ const stylisticRulesAsWarnings: Record<string, Linter.RuleEntry>
   );
 
 export default defineConfig(
-  {
-    ignores: [
-      "**/.astro/**",
-      "**/dist/**",
-      "playground/tests/fetch-credentials/tracker/**",
-    ],
-  },
+  { ignores: ["**/.astro/**", "**/dist/**"] },
   {
     extends: [js.configs.recommended, ...tseslint.configs.recommended],
     files: ["**/*.{ts,tsx}"],

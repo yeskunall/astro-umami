@@ -4,8 +4,6 @@ type OptionalExceptFor<T, K extends keyof T> = {
   [P in keyof T]: P extends K ? T[P] : T[P] | undefined;
 } & Pick<T, K>;
 
-const FETCH_CREDENTIALS_VALUES = ["omit", "same-origin", "include"] as const;
-type FetchCredentials = (typeof FETCH_CREDENTIALS_VALUES)[number];
 type SaltRotation = (typeof SALT_ROTATION_VALUES)[number];
 
 interface UmamiOptions {
@@ -54,15 +52,11 @@ interface UmamiOptions {
    */
   excludeSearch?: boolean;
   /**
-   * Control the [`credentials`](https://developer.mozilla.org/en-US/docs/Web/API/Request/credentials) mode the tracker uses when it sends collection requests.
-   *
-   * When omitted, the attribute is not emitted and Umami falls back to its own `omit` default, which differs from the browser’s Fetch default.
-   *
-   * This only affects the main tracker’s collection requests; Session Replay and Heatmaps always use `omit`. Credentialed collection across origins also requires a specific allowed origin and `Access-Control-Allow-Credentials: true` on your Umami server, and remains subject to your browser’s SameSite and third-party cookie policies.
-   *
-   * @see [https://docs.umami.is/docs/tracker-configuration#data-fetch-credentials](https://docs.umami.is/docs/tracker-configuration#data-fetch-credentials)
+   * Set the Umami tracker's Fetch credentials mode (Umami v3.0.1 or later).
+   * If omitted, Umami defaults to `omit`.
+   * @see https://docs.umami.is/docs/tracker-configuration#data-fetch-credentials
    */
-  fetchCredentials?: FetchCredentials;
+  fetchCredentials?: "omit" | "same-origin" | "include";
   /**
    * Override the location where your analytics data is sent.
    */
@@ -186,17 +180,6 @@ async function getInjectableWebAnalyticsContent({
 
   if (salt && saltRotation) {
     logger.warn("Both `salt` and `saltRotation` are set. `salt` wins, so `saltRotation` is ignored.");
-  }
-
-  if (
-    fetchCredentials !== undefined
-    && !FETCH_CREDENTIALS_VALUES.includes(fetchCredentials as FetchCredentials)
-  ) {
-    // Do not serialize the rejected value: `JSON.stringify` throws for values
-    // like BigInts and circular objects, which would hide this message.
-    throw new Error(
-      `Invalid \`fetchCredentials\` option. Expected one of ${FETCH_CREDENTIALS_VALUES.map(value => `\`${value}\``).join(", ")}.`,
-    );
   }
 
   const hostname = new URL(endpointUrl).hostname;

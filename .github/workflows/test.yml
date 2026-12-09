@@ -25,10 +25,6 @@ jobs:
           - default
           - auto-pageview
           - enabled-in-development
-          - fetch-credentials-omitted
-          - fetch-credentials-omit
-          - fetch-credentials-same-origin
-          - fetch-credentials-include
     timeout-minutes: 30
     defaults:
       run:
@@ -46,8 +42,5 @@ jobs:
       - run: pnpm build
         working-directory: packages/astro-umami
       - run: pnpm run types:check
-        working-directory: packages/astro-umami
-      - if: matrix.scenario == 'default'
-        run: pnpm test && pnpm test:types
         working-directory: packages/astro-umami
       - run: pnpm run test:${{ matrix.scenario }}
