@@ -45,6 +45,15 @@ interface UmamiOptions {
    */
   endpointUrl?: string;
   /**
+   * Attach an environment to every captured error, so you can filter issues by environment.
+   * Only used when `data-errors` is enabled.
+   *
+   * @defaultValue `production`
+   * @remarks It has a 50-character limit
+   * @see [https://docs.umami.is/docs/tracker-configuration#data-environment](https://docs.umami.is/docs/tracker-configuration#data-environment)
+   */
+  environment?: string;
+  /**
    * Enable automatic capture of uncaught JavaScript exceptions and unhandled promise rejections. This is also required for manual reporting with `umami.captureException()`. Error tracking works without automatic pageviews. In development, set `enabledInDevelopment` to send errors.
    *
    * @default false
@@ -151,6 +160,7 @@ async function getInjectableWebAnalyticsContent({
     doNotTrack = false,
     enabledInDevelopment = false,
     endpointUrl = "https://cloud.umami.is",
+    environment,
     errors = false,
     excludeHash = false,
     excludeSearch = false,
@@ -209,6 +219,9 @@ async function getInjectableWebAnalyticsContent({
       ? `script.setAttribute("data-domains", ${toInlineScriptLiteral(domains.join(","))})`
       : "",
     doNotTrack ? `script.setAttribute("data-do-not-track", "${doNotTrack}")` : "",
+    environment !== undefined
+      ? `script.setAttribute("data-environment", ${toInlineScriptLiteral(environment)})`
+      : "",
     errors ? `script.setAttribute("data-errors", "${errors}")` : "",
     excludeHash ? `script.setAttribute("data-exclude-hash", "${excludeHash}")` : "",
     excludeSearch ? `script.setAttribute("data-exclude-search", "${excludeSearch}")` : "",
