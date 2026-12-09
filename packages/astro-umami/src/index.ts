@@ -231,7 +231,7 @@ async function getInjectableWebAnalyticsContent({
     environment !== undefined
       ? `script.setAttribute("data-environment", ${toInlineScriptLiteral(environment)})`
       : "",
-    errors ? `script.setAttribute("data-errors", "${errors}")` : "",
+    errors === true ? `script.setAttribute("data-errors", "true")` : "",
     excludeHash ? `script.setAttribute("data-exclude-hash", "${excludeHash}")` : "",
     excludeSearch ? `script.setAttribute("data-exclude-search", "${excludeSearch}")` : "",
     fetchCredentials !== undefined
