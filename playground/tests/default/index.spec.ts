@@ -271,6 +271,15 @@ test("`performance` enabled", async ({ page }) => {
   expect(performance).toBe("true");
 });
 
+test("`release` preserves special characters in the tracker attribute", async ({ page }) => {
+  await page.goto("/");
+
+  await expect(page.locator("script[data-website-id]")).toHaveAttribute(
+    "data-release",
+    "web@1.4.2 \"preview\"\\branch\n</script>",
+  );
+});
+
 test("`salt` matches", async ({ page }) => {
   await page.goto("/");
 
