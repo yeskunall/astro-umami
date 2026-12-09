@@ -6,6 +6,7 @@ type OptionalExceptFor<T, K extends keyof T> = {
 
 const FETCH_CREDENTIALS_VALUES = ["omit", "same-origin", "include"] as const;
 type FetchCredentials = (typeof FETCH_CREDENTIALS_VALUES)[number];
+type SaltRotation = (typeof SALT_ROTATION_VALUES)[number];
 
 interface UmamiOptions {
   /**
@@ -78,6 +79,22 @@ interface UmamiOptions {
    */
   performance?: boolean;
   /**
+   * A value mixed into the server’s session salt. Visitors with different salts get different session IDs, so changing the value starts new sessions. For example, a salt of `2026-10-30` that you change every day rotates sessions daily.
+   *
+   * The salt is only used when the server sets [`ENABLE_CLIENT_SALT`](https://docs.umami.is/docs/environment-variables#enable_client_salt). It adds to the server salt and never replaces it, so it can split sessions further but cannot merge them. When both `salt` and `saltRotation` are set, `salt` wins.
+   *
+   * @see [https://docs.umami.is/docs/tracker-configuration#data-salt](https://docs.umami.is/docs/tracker-configuration#data-salt)
+   */
+  salt?: string;
+  /**
+   * Generates the salt from the current UTC time instead of a fixed value. Accepts `hourly`, `daily`, `weekly`, or `monthly`. Weeks start on Sunday. The salt is recalculated for every request, so a page that stays open still rotates.
+   *
+   * This setting is ignored when `salt` is set. Like `salt`, it only takes effect when the server sets [`ENABLE_CLIENT_SALT`](https://docs.umami.is/docs/environment-variables#enable_client_salt).
+   *
+   * @see [https://docs.umami.is/docs/tracker-configuration#data-salt-rotation](https://docs.umami.is/docs/tracker-configuration#data-salt-rotation)
+   */
+  saltRotation?: SaltRotation;
+  /**
    * Group events under a named [tag](https://docs.umami.is/docs/tags) for filtering and A/B testing. Tagged events can be filtered in the dashboard by their tag.
    */
   tag?: string;
@@ -104,6 +121,8 @@ interface Options extends UmamiOptions {
    */
   withPartytown?: boolean;
 }
+
+const SALT_ROTATION_VALUES = ["hourly", "daily", "weekly", "monthly"] as const;
 
 // Serialize a value as a JavaScript string literal that is safe to embed in the
 // inline script. JSON handles quotes, backslashes, and control characters; `<`
@@ -134,14 +153,14 @@ async function getInjectableWebAnalyticsContent({
     hostUrl = "https://cloud.umami.is",
     id,
     performance = false,
+    salt,
+    saltRotation,
     tag,
     trackerScriptName = "script.js",
     withPartytown = false,
   } = options;
 
-  if (typeof id !== "string" || id.trim() === "") {
-    const message = "The `id` option is required.";
-
+  const configError = (message: string) => {
     if (mode === "production") {
       throw new Error(message);
     }
@@ -150,9 +169,23 @@ async function getInjectableWebAnalyticsContent({
 
     return `
       (function () {
-        throw new Error(${JSON.stringify(`[astro-umami] ${message}`)});
+        throw new Error(${toInlineScriptLiteral(`[astro-umami] ${message}`)});
       })()
     `;
+  };
+
+  if (typeof id !== "string" || id.trim() === "") {
+    return configError("The `id` option is required.");
+  }
+
+  if (saltRotation !== undefined && !SALT_ROTATION_VALUES.includes(saltRotation)) {
+    return configError(
+      `Invalid \`saltRotation\` option: ${JSON.stringify(saltRotation)}. Expected one of ${SALT_ROTATION_VALUES.join(", ")}.`,
+    );
+  }
+
+  if (salt && saltRotation) {
+    logger.warn("Both `salt` and `saltRotation` are set. `salt` wins, so `saltRotation` is ignored.");
   }
 
   if (
@@ -185,6 +218,8 @@ async function getInjectableWebAnalyticsContent({
       ? `script.setAttribute("data-host-url", ${toInlineScriptLiteral(hostUrl)})`
       : "",
     performance ? `script.setAttribute("data-performance", "${performance}")` : "",
+    salt ? `script.setAttribute("data-salt", ${toInlineScriptLiteral(salt)})` : "",
+    saltRotation ? `script.setAttribute("data-salt-rotation", ${toInlineScriptLiteral(saltRotation)})` : "",
     tag ? `script.setAttribute("data-tag", ${toInlineScriptLiteral(tag)})` : "",
     withPartytown ? `script.setAttribute("type", "text/partytown")` : "",
   ]

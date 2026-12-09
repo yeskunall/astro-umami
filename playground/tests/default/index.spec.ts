@@ -13,6 +13,7 @@ const tag = "spring \"sale\" from C:\\temp\n</script><script>window.umamiBrokeOu
 async function getScript(
   options: Parameters<typeof umami>[0],
   command: "dev" | "build" = "build",
+  onWarn: (message: string) => void = () => {},
 ) {
   let script = "";
   const integration = umami(options);
@@ -22,7 +23,7 @@ async function getScript(
     injectScript: (_stage: string, content: string) => {
       script = content;
     },
-    logger: { error: () => {} },
+    logger: { error: () => {}, warn: onWarn },
   } as never);
 
   return script;
@@ -241,6 +242,114 @@ test("`performance` enabled", async ({ page }) => {
   );
 
   expect(performance).toBe("true");
+});
+
+test("`salt` matches", async ({ page }) => {
+  await page.goto("/");
+
+  // The playground salt contains a quote, a backslash, and `</script>`, so this
+  // also fails if the injected script stops escaping the value.
+  const salt = await page.evaluate(
+    async () => {
+      const salt = document
+        .querySelector<HTMLScriptElement>(("script[data-website-id]"))
+        ?.attributes
+        .getNamedItem("data-salt")
+        ?.textContent;
+
+      return salt;
+    },
+  );
+
+  expect(salt).toBe("2026-10-30\"\\</script>");
+});
+
+test("`saltRotation` matches", async ({ page }) => {
+  await page.goto("/");
+
+  const saltRotation = await page.evaluate(
+    async () => {
+      const saltRotation = document
+        .querySelector<HTMLScriptElement>(("script[data-website-id]"))
+        ?.attributes
+        .getNamedItem("data-salt-rotation")
+        ?.textContent;
+
+      return saltRotation;
+    },
+  );
+
+  expect(saltRotation).toBe("daily");
+});
+
+test("`salt` alone omits `data-salt-rotation`", async () => {
+  const script = await getScript({ id: "94db1cb1-74f4-4a40-ad6c-962362670409", salt: "2026-10-30" });
+
+  expect(script).toContain("\"data-salt\"");
+  expect(script).not.toContain("data-salt-rotation");
+});
+
+test("`saltRotation` alone omits `data-salt`", async () => {
+  const script = await getScript({ id: "94db1cb1-74f4-4a40-ad6c-962362670409", saltRotation: "weekly" });
+
+  expect(script).toContain("\"data-salt-rotation\"");
+  expect(script).not.toContain("\"data-salt\"");
+});
+
+test("invalid `saltRotation` fails the build", async () => {
+  for (const saltRotation of ["yearly", "DAILY", 1]) {
+    await expect(getScript({ id: "94db1cb1-74f4-4a40-ad6c-962362670409", saltRotation } as never))
+      .rejects
+      .toThrow(/`saltRotation` option/);
+  }
+});
+
+test("invalid `saltRotation` throws in the browser in development", async () => {
+  const script = await getScript(
+    { id: "94db1cb1-74f4-4a40-ad6c-962362670409", saltRotation: "yearly" } as never,
+    "dev",
+  );
+
+  expect(script).toContain("throw new Error");
+  expect(script).toContain("Invalid `saltRotation` option");
+  expect(script).not.toContain("data-salt-rotation");
+});
+
+test("invalid `saltRotation` cannot break out of the injected script", async () => {
+  const script = await getScript(
+    {
+      id: "94db1cb1-74f4-4a40-ad6c-962362670409",
+      saltRotation: "</script><script>window.umamiBrokeOut = true</script>",
+    } as never,
+    "dev",
+  );
+
+  expect(script).toContain("\\u003C/script>");
+  expect(script).not.toContain("</script>");
+});
+
+test("`salt` with `saltRotation` warns that rotation is ignored", async () => {
+  const warnings: string[] = [];
+
+  await getScript(
+    { id: "94db1cb1-74f4-4a40-ad6c-962362670409", salt: "2026-10-30", saltRotation: "daily" },
+    "build",
+    message => warnings.push(message),
+  );
+
+  expect(warnings).toHaveLength(1);
+  expect(warnings[0]).toContain("`saltRotation` is ignored");
+});
+
+test("`saltRotation` without a non-empty `salt` does not warn", async () => {
+  const warnings: string[] = [];
+  const onWarn = (message: string) => warnings.push(message);
+
+  await getScript({ id: "94db1cb1-74f4-4a40-ad6c-962362670409", salt: "2026-10-30" }, "build", onWarn);
+  await getScript({ id: "94db1cb1-74f4-4a40-ad6c-962362670409", saltRotation: "daily" }, "build", onWarn);
+  await getScript({ id: "94db1cb1-74f4-4a40-ad6c-962362670409", salt: "", saltRotation: "daily" }, "build", onWarn);
+
+  expect(warnings).toHaveLength(0);
 });
 
 test("`tag` matches", async ({ page }) => {
