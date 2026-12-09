@@ -4,7 +4,6 @@ type OptionalExceptFor<T, K extends keyof T> = {
   [P in keyof T]: P extends K ? T[P] : T[P] | undefined;
 } & Pick<T, K>;
 
-const FETCH_CREDENTIALS_VALUES = ["omit", "same-origin", "include"] as const;
 type FetchCredentials = (typeof FETCH_CREDENTIALS_VALUES)[number];
 type SaltRotation = (typeof SALT_ROTATION_VALUES)[number];
 
@@ -118,6 +117,7 @@ interface Options extends UmamiOptions {
   withPartytown?: boolean;
 }
 
+const FETCH_CREDENTIALS_VALUES = ["omit", "same-origin", "include"] as const;
 const SALT_ROTATION_VALUES = ["hourly", "daily", "weekly", "monthly"] as const;
 
 // Serialize a value as a JavaScript string literal that is safe to embed in the
