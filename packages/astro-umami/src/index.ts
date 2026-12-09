@@ -54,7 +54,7 @@ interface UmamiOptions {
    */
   environment?: string;
   /**
-   * Enable automatic capture of uncaught JavaScript exceptions and unhandled promise rejections. This is also required for manual reporting with `umami.captureException()`. Error tracking works without automatic pageviews. In development, set `enabledInDevelopment` to send errors.
+   * Enable automatic capture of uncaught JavaScript exceptions and unhandled promise rejections. This is also required for manual reporting with `umami.captureException()`. Error tracking works without automatic pageviews.
    *
    * @default false
    * @see [Tracker configuration](https://docs.umami.is/docs/tracker-configuration#data-errors)
