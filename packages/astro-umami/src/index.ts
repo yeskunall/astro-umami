@@ -210,25 +210,25 @@ async function getInjectableWebAnalyticsContent({
   const hostname = new URL(endpointUrl).hostname;
   const src = `https://${hostname}/${trackerScriptName}`;
   const configAsString = [
-    !autotrack ? `script.setAttribute("data-auto-track", "${autotrack}")` : "",
-    !autoPageview ? `script.setAttribute("data-auto-pageview", "${autoPageview}")` : "",
+    autotrack === false ? `script.setAttribute("data-auto-track", "false")` : "",
+    autoPageview === false ? `script.setAttribute("data-auto-pageview", "false")` : "",
     beforeSendHandler ? `script.setAttribute("data-before-send", ${toInlineScriptLiteral(beforeSendHandler)})` : "",
     domains.length > 0
       ? `script.setAttribute("data-domains", ${toInlineScriptLiteral(domains.join(","))})`
       : "",
-    doNotTrack ? `script.setAttribute("data-do-not-track", "${doNotTrack}")` : "",
+    doNotTrack === true ? `script.setAttribute("data-do-not-track", "true")` : "",
     environment !== undefined
       ? `script.setAttribute("data-environment", ${toInlineScriptLiteral(environment)})`
       : "",
-    excludeHash ? `script.setAttribute("data-exclude-hash", "${excludeHash}")` : "",
-    excludeSearch ? `script.setAttribute("data-exclude-search", "${excludeSearch}")` : "",
+    excludeHash === true ? `script.setAttribute("data-exclude-hash", "true")` : "",
+    excludeSearch === true ? `script.setAttribute("data-exclude-search", "true")` : "",
     fetchCredentials !== undefined
       ? `script.setAttribute("data-fetch-credentials", ${toInlineScriptLiteral(fetchCredentials)})`
       : "",
     hostUrl !== "https://cloud.umami.is"
       ? `script.setAttribute("data-host-url", ${toInlineScriptLiteral(hostUrl)})`
       : "",
-    performance ? `script.setAttribute("data-performance", "${performance}")` : "",
+    performance === true ? `script.setAttribute("data-performance", "true")` : "",
     release !== undefined ? `script.setAttribute("data-release", ${toInlineScriptLiteral(release)})` : "",
     salt ? `script.setAttribute("data-salt", ${toInlineScriptLiteral(salt)})` : "",
     saltRotation ? `script.setAttribute("data-salt-rotation", ${toInlineScriptLiteral(saltRotation)})` : "",

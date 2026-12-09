@@ -29,6 +29,35 @@ async function getScript(
   return script;
 }
 
+test("tracker boolean attributes omit defaults and malformed options", async ({ page }) => {
+  await page.route("https://cloud.umami.is/script.js", route => route.fulfill({
+    contentType: "application/javascript",
+    body: "",
+  }));
+
+  for (const options of [
+    {},
+    { autotrack: true, autoPageview: true, doNotTrack: false, excludeHash: false, excludeSearch: false, performance: false },
+    { autotrack: 0, autoPageview: null, doNotTrack: "true", excludeHash: 1, excludeSearch: "false", performance: "true" },
+  ]) {
+    const script = await getScript({ id: "test", ...options } as Parameters<typeof umami>[0]);
+    await page.setContent(`<head><script>${script}</script></head>`);
+
+    const tracker = page.locator("script[data-website-id='test']");
+    await expect(tracker).toHaveCount(1);
+    for (const attribute of [
+      "data-auto-track",
+      "data-auto-pageview",
+      "data-do-not-track",
+      "data-exclude-hash",
+      "data-exclude-search",
+      "data-performance",
+    ]) {
+      expect(await tracker.getAttribute(attribute), attribute).toBeNull();
+    }
+  }
+});
+
 test("`umami.disabled` is set by default in development", async ({ page }) => {
   await page.goto("/");
 
