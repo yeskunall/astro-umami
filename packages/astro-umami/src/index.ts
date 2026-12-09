@@ -45,9 +45,11 @@ interface UmamiOptions {
    */
   endpointUrl?: string;
   /**
-   * Label captured errors by environment for filtering. This value has a 50-character limit and is used only when error tracking is enabled; it does not enable error tracking.
+   * Attach an environment to every captured error, so you can filter issues by environment.
+   * Only used when `data-errors` is enabled.
    *
-   * @default production
+   * @remarks Maximum length: 50 characters.
+   * @defaultValue `"production"`
    * @see [Tracker configuration](https://docs.umami.is/docs/tracker-configuration#data-environment)
    * @see [Error tracking](https://docs.umami.is/docs/error-tracking)
    */
