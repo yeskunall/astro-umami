@@ -127,6 +127,23 @@ test("`excludeSearch` enabled", async ({ page }) => {
   expect(src).toBe("true");
 });
 
+test("`environment` preserves special characters without escaping the inline script", async ({ page }) => {
+  await page.goto("/");
+
+  await expect(page.locator("script[data-website-id]")).toHaveAttribute(
+    "data-environment",
+    "staging \"preview\"\\\n</script><script>window.environmentBrokeOut = true</script>",
+  );
+  expect(await page.evaluate(() => "environmentBrokeOut" in window)).toBe(false);
+});
+
+test("an explicitly empty `environment` is emitted", async ({ page }) => {
+  const script = await getScript({ id: "test", environment: "" });
+
+  await page.setContent(`<head><script>${script}</script></head>`);
+  await expect(page.locator("script[data-website-id]")).toHaveAttribute("data-environment", "");
+});
+
 test("`fetchCredentials` sets the tracker attribute", async ({ page }) => {
   await page.goto("/");
 

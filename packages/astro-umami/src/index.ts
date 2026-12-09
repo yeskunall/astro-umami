@@ -45,6 +45,14 @@ interface UmamiOptions {
    */
   endpointUrl?: string;
   /**
+   * Label captured errors by environment for filtering. This value has a 50-character limit and is used only when error tracking is enabled; it does not enable error tracking.
+   *
+   * @default production
+   * @see [Tracker configuration](https://docs.umami.is/docs/tracker-configuration#data-environment)
+   * @see [Error tracking](https://docs.umami.is/docs/error-tracking)
+   */
+  environment?: string;
+  /**
    * Set this if you don’t want to collect the hash value from the URL.
    */
   excludeHash?: boolean;
@@ -141,6 +149,7 @@ async function getInjectableWebAnalyticsContent({
     doNotTrack = false,
     enabledInDevelopment = false,
     endpointUrl = "https://cloud.umami.is",
+    environment,
     excludeHash = false,
     excludeSearch = false,
     fetchCredentials,
@@ -198,6 +207,9 @@ async function getInjectableWebAnalyticsContent({
       ? `script.setAttribute("data-domains", ${toInlineScriptLiteral(domains.join(","))})`
       : "",
     doNotTrack ? `script.setAttribute("data-do-not-track", "${doNotTrack}")` : "",
+    environment !== undefined
+      ? `script.setAttribute("data-environment", ${toInlineScriptLiteral(environment)})`
+      : "",
     excludeHash ? `script.setAttribute("data-exclude-hash", "${excludeHash}")` : "",
     excludeSearch ? `script.setAttribute("data-exclude-search", "${excludeSearch}")` : "",
     fetchCredentials !== undefined
