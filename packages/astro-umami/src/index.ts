@@ -53,9 +53,10 @@ interface UmamiOptions {
    */
   excludeSearch?: boolean;
   /**
-   * Set the Umami tracker's Fetch credentials mode (Umami v3.0.1 or later).
-   * If omitted, Umami defaults to `omit`.
-   * @see https://docs.umami.is/docs/tracker-configuration#data-fetch-credentials
+   * Sets the [`credentials`](https://developer.mozilla.org/en-US/docs/Web/API/RequestInit#credentials) mode for the requests the tracker sends. The default is `omit`. Use `include` if a proxy in front of your Umami collection endpoint needs cookies.
+   *
+   * @default omit
+   * @see [https://docs.umami.is/docs/tracker-configuration#data-fetch-credentials](https://docs.umami.is/docs/tracker-configuration#data-fetch-credentials)
    */
   fetchCredentials?: FetchCredentials;
   /**
