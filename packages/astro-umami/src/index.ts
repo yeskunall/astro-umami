@@ -84,8 +84,11 @@ interface UmamiOptions {
    */
   performance?: boolean;
   /**
-   * Label captured errors with a release or version so you can filter issues by release. Umami limits the label to 100 characters and only uses it when [error tracking](https://docs.umami.is/docs/error-tracking) is enabled.
+   * Attach a release or version to every captured error, so you can filter issues by release.
+   * Only used when `data-errors` is enabled.
    *
+   * @remarks It has a 100-character limit
+   * @see [https://docs.umami.is/docs/tracker-configuration#data-errors](https://docs.umami.is/docs/tracker-configuration#data-errors)
    * @see [https://docs.umami.is/docs/tracker-configuration#data-release](https://docs.umami.is/docs/tracker-configuration#data-release)
    */
   release?: string;
