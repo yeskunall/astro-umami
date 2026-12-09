@@ -4,6 +4,8 @@ type OptionalExceptFor<T, K extends keyof T> = {
   [P in keyof T]: P extends K ? T[P] : T[P] | undefined;
 } & Pick<T, K>;
 
+type SaltRotation = (typeof SALT_ROTATION_VALUES)[number];
+
 interface UmamiOptions {
   /**
    * By default, Umami initializes pageview tracking, click tracking, path change detection, and optional features like performance tracking. Set this to `false` only if you want to disable tracker initialization entirely and send data yourself using the [tracker functions](https://docs.umami.is/docs/tracker-functions).
@@ -108,9 +110,7 @@ interface Options extends UmamiOptions {
   withPartytown?: boolean;
 }
 
-const saltRotationValues = ["hourly", "daily", "weekly", "monthly"] as const;
-
-type SaltRotation = (typeof saltRotationValues)[number];
+const SALT_ROTATION_VALUES = ["hourly", "daily", "weekly", "monthly"] as const;
 
 // Serialize a value as a JavaScript string literal that is safe to embed in the
 // inline script. JSON handles quotes, backslashes, and control characters; `<`
@@ -165,9 +165,9 @@ async function getInjectableWebAnalyticsContent({
     return configError("The `id` option is required.");
   }
 
-  if (saltRotation !== undefined && !saltRotationValues.includes(saltRotation)) {
+  if (saltRotation !== undefined && !SALT_ROTATION_VALUES.includes(saltRotation)) {
     return configError(
-      `Invalid \`saltRotation\` option: ${JSON.stringify(saltRotation)}. Expected one of ${saltRotationValues.join(", ")}.`,
+      `Invalid \`saltRotation\` option: ${JSON.stringify(saltRotation)}. Expected one of ${SALT_ROTATION_VALUES.join(", ")}.`,
     );
   }
 
