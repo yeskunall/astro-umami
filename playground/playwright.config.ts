@@ -4,6 +4,10 @@ import { defineConfig, devices } from "@playwright/test";
 
 const scenario = process.env.PLAYGROUND_SCENARIO ?? "default";
 
+// Only the credentials suite needs the pinned production builds; every other
+// suite runs against the dev server.
+const usesProductionFixture = scenario === "fetch-credentials";
+
 const fixture = JSON.parse(
   readFileSync(
     new URL("./fixtures/production/variants.json", import.meta.url),
@@ -32,19 +36,22 @@ export default defineConfig({
     baseURL: "http://localhost:4321",
     trace: "on-first-retry",
   },
-  webServer: [
-    {
-      command: "pnpm dev",
-      url: "http://localhost:4321",
-      env: { PLAYGROUND_SCENARIO: scenario },
-      reuseExistingServer: false,
-    },
-    {
-      command: "pnpm fixture:start",
-      url: `http://localhost:${readinessVariant.port}`,
-      reuseExistingServer: !process.env.CI,
-      timeout: 180_000,
-    },
-  ],
+  webServer: usesProductionFixture
+    ? [
+        {
+          command: "pnpm fixture:start",
+          url: `http://localhost:${readinessVariant.port}`,
+          reuseExistingServer: false,
+          timeout: 180_000,
+        },
+      ]
+    : [
+        {
+          command: "pnpm dev",
+          url: "http://localhost:4321",
+          env: { PLAYGROUND_SCENARIO: scenario },
+          reuseExistingServer: false,
+        },
+      ],
   workers: process.env.CI ? 1 : undefined,
 });

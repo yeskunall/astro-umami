@@ -15,7 +15,7 @@
     "test:auto-pageview": "ASTRO_DEV_BACKGROUND=0 PLAYGROUND_SCENARIO=auto-pageview playwright test tests/auto-pageview",
     "test:default": "ASTRO_DEV_BACKGROUND=0 PLAYGROUND_SCENARIO=default playwright test tests/default",
     "test:enabled-in-development": "ASTRO_DEV_BACKGROUND=0 PLAYGROUND_SCENARIO=enabled-in-development playwright test tests/enabled-in-development",
-    "test:fetch-credentials": "ASTRO_DEV_BACKGROUND=0 playwright test tests/fetch-credentials.spec.ts"
+    "test:fetch-credentials": "ASTRO_DEV_BACKGROUND=0 PLAYGROUND_SCENARIO=fetch-credentials playwright test tests/fetch-credentials.spec.ts"
   },
   "dependencies": {
     "@yeskunall/astro-umami": "workspace:*",

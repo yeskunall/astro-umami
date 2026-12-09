@@ -159,8 +159,10 @@ async function getInjectableWebAnalyticsContent({
     fetchCredentials !== undefined
     && !FETCH_CREDENTIALS_VALUES.includes(fetchCredentials as FetchCredentials)
   ) {
+    // Do not serialize the rejected value: `JSON.stringify` throws for values
+    // like BigInts and circular objects, which would hide this message.
     throw new Error(
-      `Invalid \`fetchCredentials\` option: ${JSON.stringify(fetchCredentials)}. Expected one of ${FETCH_CREDENTIALS_VALUES.map(value => `"${value}"`).join(", ")}.`,
+      `Invalid \`fetchCredentials\` option. Expected one of ${FETCH_CREDENTIALS_VALUES.map(value => `\`${value}\``).join(", ")}.`,
     );
   }
 

@@ -69,4 +69,11 @@ describe("`fetchCredentials` option", () => {
       );
     });
   }
+
+  test("rejects a BigInt without a serialization error", async () => {
+    await assert.rejects(
+      () => getBootstrap({ id: ID, fetchCredentials: BigInt(1) as never }),
+      /Invalid `fetchCredentials` option/,
+    );
+  });
 });
