@@ -425,3 +425,8 @@ test("`withPartytown` enabled", async ({ page }) => {
 
   expect(hostUrl).toBe("text/partytown");
 });
+
+test("`errors` enables error tracking", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator("script[data-website-id]")).toHaveAttribute("data-errors", "true");
+});
