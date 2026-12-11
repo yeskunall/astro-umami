@@ -18,12 +18,14 @@ export default defineConfig({
       : scenario === "auto-pageview"
         ? {
             autoPageview: false,
+            enabledInDevelopment: true,
             id: "94db1cb1-74f4-4a40-ad6c-962362670409",
           }
         : {
             autotrack: false,
             beforeSendHandler: "beforeSendHandler",
             doNotTrack: true,
+            enabledInDevelopment: true,
             environment: "staging \"preview\"\\\n</script><script>window.environmentBrokeOut = true</script>",
             errors: true,
             excludeHash: true,
