@@ -132,7 +132,7 @@ interface UmamiOptions {
 
 interface Options extends UmamiOptions {
   /**
-   * Enable tracking during development. This has no effect in production.
+   * Load the Umami tracker during development. This has no effect in production.
    *
    * @default false
    */
@@ -159,7 +159,7 @@ async function getInjectableWebAnalyticsContent({
   logger: AstroIntegrationLogger;
   mode: "development" | "production";
   options: OptionalExceptFor<Options, "id">;
-}): Promise<string> {
+}): Promise<string | undefined> {
   const {
     autotrack = true,
     autoPageview = true,
@@ -220,6 +220,11 @@ async function getInjectableWebAnalyticsContent({
 
   const hostname = new URL(endpointUrl).hostname;
   const src = `https://${hostname}/${trackerScriptName}`;
+
+  if (mode === "development" && !enabledInDevelopment) {
+    return undefined;
+  }
+
   const configAsString = [
     !autotrack ? `script.setAttribute("data-auto-track", "${autotrack}")` : "",
     !autoPageview ? `script.setAttribute("data-auto-pageview", "${autoPageview}")` : "",
@@ -250,46 +255,22 @@ async function getInjectableWebAnalyticsContent({
     .filter(Boolean)
     .join(";\n");
 
-  const commonScript = `
-    var script = document.createElement("script");
-    var viewTransitionsEnabled = document.querySelector("meta[name='astro-view-transitions-enabled']")?.content;
-
-    script.setAttribute("src", ${toInlineScriptLiteral(src)});
-    script.setAttribute("defer", true);
-    script.setAttribute("data-website-id", ${toInlineScriptLiteral(id)});
-    ${configAsString};
-
-    if (!!viewTransitionsEnabled) {
-      script.setAttribute("data-astro-rerun", true);
-    }
-
-    var head = document.querySelector("head");
-    head.appendChild(script);
-  `;
-
-  if (mode === "development") {
-    if (enabledInDevelopment) {
-      return `
-        (function () {
-          localStorage.removeItem("umami.disabled");
-
-          ${commonScript}
-        })()
-      `;
-    }
-
-    return `
-      (function () {
-        localStorage.setItem("umami.disabled", "1");
-
-        ${commonScript}
-      })()
-    `;
-  }
-
   return `
     (function () {
-      ${commonScript}
+      var script = document.createElement("script");
+      var viewTransitionsEnabled = document.querySelector("meta[name='astro-view-transitions-enabled']")?.content;
+
+      script.setAttribute("src", ${toInlineScriptLiteral(src)});
+      script.setAttribute("defer", true);
+      script.setAttribute("data-website-id", ${toInlineScriptLiteral(id)});
+      ${configAsString};
+
+      if (!!viewTransitionsEnabled) {
+        script.setAttribute("data-astro-rerun", true);
+      }
+
+      var head = document.querySelector("head");
+      head.appendChild(script);
     })()
   `;
 }
@@ -305,7 +286,9 @@ export default function umamiIntegration(options: OptionalExceptFor<Options, "id
           options,
         });
 
-        injectScript("head-inline", script);
+        if (script !== undefined) {
+          injectScript("head-inline", script);
+        }
       },
     },
   };

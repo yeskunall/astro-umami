@@ -29,12 +29,37 @@ async function getScript(
   return script;
 }
 
-test("`umami.disabled` is set by default in development", async ({ page }) => {
-  await page.goto("/");
+test("default development leaves same-origin production tracking available", async ({ page }) => {
+  const url = "http://localhost:4321/tracking-mode";
+  const options = { id: "test", errors: true };
+  const development = await getScript(options, "dev");
+  const production = await getScript(options);
+  await page.route("https://cloud.umami.is/script.js", route => route.fulfill({
+    contentType: "application/javascript",
+    body: "document.documentElement.dataset.disabledAtTrackerExecution = String(localStorage.getItem(\"umami.disabled\"));",
+  }));
+  await page.route(url, route => route.fulfill({
+    contentType: "text/html",
+    body: `<!doctype html><head><script>${development}</script></head>`,
+  }), { times: 1 });
+  await page.goto(url);
 
-  const disabled = await page.evaluate(() => localStorage.getItem("umami.disabled"));
+  await expect(page.locator("script[data-website-id]")).toHaveCount(0);
+  expect(await page.evaluate(() => localStorage.getItem("umami.disabled"))).toBeNull();
 
-  expect(disabled).toBe("1");
+  await page.route(url, route => route.fulfill({
+    contentType: "text/html",
+    body: `<!doctype html><head><script>${production}</script></head>`,
+  }));
+  await page.reload();
+
+  await expect(page.locator("script[data-errors=true]")).toHaveCount(1);
+  await expect(page.locator("html")).toHaveAttribute("data-disabled-at-tracker-execution", "null");
+
+  await page.evaluate(() => localStorage.setItem("umami.disabled", "1"));
+  await page.reload();
+
+  await expect(page.locator("html")).toHaveAttribute("data-disabled-at-tracker-execution", "1");
 });
 
 test("`autotrack` disabled", async ({ page }) => {
