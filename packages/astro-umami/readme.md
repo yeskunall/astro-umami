@@ -13,7 +13,7 @@
 
 - Automatically detects if you’re using [View Transitions](https://docs.astro.build/en/guides/view-transitions/) and adds a [`data-astro-rerun`](https://docs.astro.build/en/guides/view-transitions/#data-astro-rerun) attribute
 - Disables events and pageviews during development (opt-in via [`enabledInDevelopment`](#enable-tracking-during-development))
-- Supports all [configuration](https://docs.umami.is/docs/tracker-configuration) options, unlike [`astro-analytics`](https://github.com/Destiner/astro-analytics)
+- Supports [tracker configuration](https://docs.umami.is/docs/tracker-configuration) options through the [integration options](https://github.com/yeskunall/astro-umami/blob/main/packages/astro-umami/src/index.ts#L9)
 - Provides inline documentation for all configuration options (thanks to [TypeScript](https://github.com/yeskunall/astro-umami/blob/main/packages/astro-umami/src/index.ts#L9))
 - (_Optionally_) Serve the tracking script using [Partytown](https://partytown.qwik.dev/) (v0.0.5 onwards)
 - **Actively maintained**
@@ -64,4 +64,10 @@ pnpm add @yeskunall/astro-umami@0.0.10
  });
 ```
 
-###### For all configurable options, see the [interface](https://github.com/yeskunall/astro-umami/blob/main/packages/astro-umami/src/index.ts#L9).
+For all integration options, see the [interface](https://github.com/yeskunall/astro-umami/blob/main/packages/astro-umami/src/index.ts#L9).
+
+### Identify visitors
+
+The integration does not expose Umami's [`data-distinct-id`](https://docs.umami.is/docs/tracker-configuration#data-distinct-id) option. A distinct ID identifies an individual visitor, while options in `astro.config.ts` are shared across the deployment. Setting one ID there would associate different visitors with the same identity.
+
+To identify a visitor from the first pageview, supply their ID before the tracker loads, for example in a page rendered per request. Umami v3.5.0 and later also accepts `distinctId` in [`window.umamiConfig`](https://docs.umami.is/docs/tracker-configuration#windowumamiconfig). Ensure visitor-specific output is not shared through a cache. If the visitor logs in after the page loads, use [`umami.identify()`](https://docs.umami.is/docs/distinct-ids#set-the-id-after-the-page-loads) instead.
