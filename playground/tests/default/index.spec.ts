@@ -29,18 +29,26 @@ async function getScript(
   return script;
 }
 
-test("tracker boolean attributes omit defaults and malformed options", async ({ page }) => {
+test("tracker boolean attributes omit defaults and warn about malformed options", async ({ page }) => {
   await page.route("https://cloud.umami.is/script.js", route => route.fulfill({
     contentType: "application/javascript",
     body: "",
   }));
 
-  for (const options of [
-    {},
-    { autotrack: true, autoPageview: true, doNotTrack: false, excludeHash: false, excludeSearch: false, performance: false },
-    { autotrack: 0, autoPageview: null, doNotTrack: "true", excludeHash: 1, excludeSearch: "false", performance: "true" },
-  ]) {
-    const script = await getScript({ id: "test", ...options } as Parameters<typeof umami>[0]);
+  for (const [options, invalidOptions] of [
+    [{}, []],
+    [{ autotrack: true, autoPageview: true, doNotTrack: false, excludeHash: false, excludeSearch: false, performance: false }, []],
+    [{ autotrack: 0, autoPageview: null, doNotTrack: "true", excludeHash: 1, excludeSearch: "false", performance: "true" },
+      ["autotrack", "autoPageview", "doNotTrack", "excludeHash", "excludeSearch", "performance"]],
+  ] as const) {
+    const warnings: string[] = [];
+    const script = await getScript({ id: "test", ...options } as Parameters<typeof umami>[0], "build", (message) => {
+      warnings.push(message);
+    });
+    expect(warnings).toHaveLength(invalidOptions.length);
+    for (const option of invalidOptions) {
+      expect(warnings).toEqual(expect.arrayContaining([expect.stringContaining(`Invalid \`${option}\` option. Expected a boolean.`)]));
+    }
     await page.setContent(`<head><script>${script}</script></head>`);
 
     const tracker = page.locator("script[data-website-id='test']");
