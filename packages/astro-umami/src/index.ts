@@ -54,6 +54,14 @@ interface UmamiOptions {
    */
   environment?: string;
   /**
+   * Enable automatic capture of uncaught JavaScript exceptions and unhandled promise rejections from your visitors’ browsers. This is also required for errors reported with [`umami.captureException()`](https://docs.umami.is/docs/tracker-functions#errors).
+   *
+   * @default false
+   * @see [https://docs.umami.is/docs/tracker-configuration#data-errors](https://docs.umami.is/docs/tracker-configuration#data-errors)
+   * @see [Error tracking](https://docs.umami.is/docs/error-tracking)
+   */
+  errors?: boolean;
+  /**
    * Set this if you don’t want to collect the hash value from the URL.
    */
   excludeHash?: boolean;
@@ -63,6 +71,8 @@ interface UmamiOptions {
   excludeSearch?: boolean;
   /**
    * Sets the [`credentials`](https://developer.mozilla.org/en-US/docs/Web/API/RequestInit#credentials) mode for the requests the tracker sends. The default is `omit`. Use `include` if a proxy in front of your Umami collection endpoint needs cookies.
+   *
+   * @remarks [`fetchCredentials`](https://developer.mozilla.org/en-US/docs/Web/API/RequestInit#credentials) does not apply to requests sent to report errors. Those always use `omit`.
    *
    * @default omit
    * @see [https://docs.umami.is/docs/tracker-configuration#data-fetch-credentials](https://docs.umami.is/docs/tracker-configuration#data-fetch-credentials)
@@ -178,6 +188,7 @@ async function getInjectableWebAnalyticsContent({
     enabledInDevelopment = false,
     endpointUrl = "https://cloud.umami.is",
     environment,
+    errors,
     excludeHash,
     excludeSearch,
     fetchCredentials,
@@ -239,6 +250,7 @@ async function getInjectableWebAnalyticsContent({
     environment !== undefined
       ? `script.setAttribute("data-environment", ${toInlineScriptLiteral(environment)})`
       : "",
+    booleanTrackerAttribute(logger, "errors", errors, "data-errors", false),
     booleanTrackerAttribute(logger, "excludeHash", excludeHash, "data-exclude-hash", false),
     booleanTrackerAttribute(logger, "excludeSearch", excludeSearch, "data-exclude-search", false),
     fetchCredentials !== undefined

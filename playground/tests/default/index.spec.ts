@@ -37,9 +37,9 @@ test("tracker boolean attributes omit defaults and warn about malformed options"
 
   for (const [options, invalidOptions] of [
     [{}, []],
-    [{ autotrack: true, autoPageview: true, doNotTrack: false, excludeHash: false, excludeSearch: false, performance: false }, []],
-    [{ autotrack: 0, autoPageview: null, doNotTrack: "true", excludeHash: 1, excludeSearch: "false", performance: "true" },
-      ["autotrack", "autoPageview", "doNotTrack", "excludeHash", "excludeSearch", "performance"]],
+    [{ autotrack: true, autoPageview: true, doNotTrack: false, errors: false, excludeHash: false, excludeSearch: false, performance: false }, []],
+    [{ autotrack: 0, autoPageview: null, doNotTrack: "true", errors: "true", excludeHash: 1, excludeSearch: "false", performance: "true" },
+      ["autotrack", "autoPageview", "doNotTrack", "errors", "excludeHash", "excludeSearch", "performance"]],
   ] as const) {
     const warnings: string[] = [];
     const script = await getScript({ id: "test", ...options } as Parameters<typeof umami>[0], "build", (message) => {
@@ -57,6 +57,7 @@ test("tracker boolean attributes omit defaults and warn about malformed options"
       "data-auto-track",
       "data-auto-pageview",
       "data-do-not-track",
+      "data-errors",
       "data-exclude-hash",
       "data-exclude-search",
       "data-performance",
@@ -461,4 +462,9 @@ test("`withPartytown` enabled", async ({ page }) => {
   );
 
   expect(hostUrl).toBe("text/partytown");
+});
+
+test("`errors` enables error tracking", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator("script[data-website-id]")).toHaveAttribute("data-errors", "true");
 });
