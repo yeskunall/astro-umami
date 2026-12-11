@@ -57,7 +57,7 @@ interface UmamiOptions {
    * Enable automatic capture of uncaught JavaScript exceptions and unhandled promise rejections from your visitors’ browsers. This is also required for errors reported with [`umami.captureException()`](https://docs.umami.is/docs/tracker-functions#errors).
    *
    * @default false
-   * @see [Tracker configuration](https://docs.umami.is/docs/tracker-configuration#data-errors)
+   * @see [https://docs.umami.is/docs/tracker-configuration#data-errors](https://docs.umami.is/docs/tracker-configuration#data-errors)
    * @see [Error tracking](https://docs.umami.is/docs/error-tracking)
    */
   errors?: boolean;
@@ -72,7 +72,7 @@ interface UmamiOptions {
   /**
    * Sets the [`credentials`](https://developer.mozilla.org/en-US/docs/Web/API/RequestInit#credentials) mode for the requests the tracker sends. The default is `omit`. Use `include` if a proxy in front of your Umami collection endpoint needs cookies.
    *
-   * In Umami v3.5.0, error collector requests always use `omit` and are unaffected by this option.
+   * @remarks [`fetchCredentials`](https://developer.mozilla.org/en-US/docs/Web/API/RequestInit#credentials) does not apply to requests sent to report errors. Those always use `omit`.
    *
    * @default omit
    * @see [https://docs.umami.is/docs/tracker-configuration#data-fetch-credentials](https://docs.umami.is/docs/tracker-configuration#data-fetch-credentials)
