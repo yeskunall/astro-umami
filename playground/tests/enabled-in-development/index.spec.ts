@@ -17,5 +17,6 @@ test("`enabledInDevelopment` removes `umami.disabled`", async ({ page }) => {
   expect(disabled).toBeNull();
 
   await expect(page.locator("script[data-website-id]")).toHaveCount(1);
+  await expect(page.locator("script[data-website-id]")).not.toHaveAttribute("data-errors");
   await expect(page.locator("html")).toHaveAttribute("data-disabled-at-tracker-execution", "null");
 });
