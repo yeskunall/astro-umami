@@ -9,6 +9,9 @@
     "url": "https://kunall.dev"
   },
   "license": "MIT",
+  "engines": {
+    "node": ">=22.23.4"
+  },
   "homepage": "https://github.com/yeskunall/astro-umami#readme",
   "repository": "yeskunall/astro-umami",
   "bugs": {
