@@ -1,9 +1,8 @@
-engineStrict: true
-
 allowBuilds:
   esbuild: true
   sharp: false
 
+engineStrict: true
 ignoreWorkspaceRootCheck: true
 minimumReleaseAge: 10080
 saveExact: true
