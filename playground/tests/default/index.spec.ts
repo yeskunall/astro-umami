@@ -29,6 +29,44 @@ async function getScript(
   return script;
 }
 
+test("tracker boolean attributes omit defaults and warn about malformed options", async ({ page }) => {
+  await page.route("https://cloud.umami.is/script.js", route => route.fulfill({
+    contentType: "application/javascript",
+    body: "",
+  }));
+
+  for (const [options, invalidOptions] of [
+    [{}, []],
+    [{ autotrack: true, autoPageview: true, doNotTrack: false, errors: false, excludeHash: false, excludeSearch: false, performance: false }, []],
+    [{ autotrack: 0, autoPageview: null, doNotTrack: "true", errors: "true", excludeHash: 1, excludeSearch: "false", performance: "true" },
+      ["autotrack", "autoPageview", "doNotTrack", "errors", "excludeHash", "excludeSearch", "performance"]],
+  ] as const) {
+    const warnings: string[] = [];
+    const script = await getScript({ id: "test", ...options } as Parameters<typeof umami>[0], "build", (message) => {
+      warnings.push(message);
+    });
+    expect(warnings).toHaveLength(invalidOptions.length);
+    for (const option of invalidOptions) {
+      expect(warnings).toEqual(expect.arrayContaining([expect.stringContaining(`Invalid \`${option}\` option. Expected a boolean.`)]));
+    }
+    await page.setContent(`<head><script>${script}</script></head>`);
+
+    const tracker = page.locator("script[data-website-id='test']");
+    await expect(tracker).toHaveCount(1);
+    for (const attribute of [
+      "data-auto-track",
+      "data-auto-pageview",
+      "data-do-not-track",
+      "data-errors",
+      "data-exclude-hash",
+      "data-exclude-search",
+      "data-performance",
+    ]) {
+      expect(await tracker.getAttribute(attribute), attribute).toBeNull();
+    }
+  }
+});
+
 test("`umami.disabled` is set by default in development", async ({ page }) => {
   await page.goto("/");
 

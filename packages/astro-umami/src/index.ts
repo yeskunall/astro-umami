@@ -151,6 +151,25 @@ const SALT_ROTATION_VALUES = ["hourly", "daily", "weekly", "monthly"] as const;
 const toInlineScriptLiteral = (value: string) =>
   JSON.stringify(value).replace(/</g, "\\u003C");
 
+function booleanTrackerAttribute(
+  logger: AstroIntegrationLogger,
+  option: string,
+  value: unknown,
+  attribute: string,
+  defaultValue: boolean,
+): string {
+  if (value === undefined) {
+    return "";
+  }
+
+  if (typeof value !== "boolean") {
+    logger.warn(`Invalid \`${option}\` option. Expected a boolean. Using the default (${defaultValue}).`);
+    return "";
+  }
+
+  return value === defaultValue ? "" : `script.setAttribute("${attribute}", "${value}")`;
+}
+
 async function getInjectableWebAnalyticsContent({
   logger,
   mode,
@@ -161,21 +180,21 @@ async function getInjectableWebAnalyticsContent({
   options: OptionalExceptFor<Options, "id">;
 }): Promise<string> {
   const {
-    autotrack = true,
-    autoPageview = true,
+    autotrack,
+    autoPageview,
     beforeSendHandler,
     domains = [],
-    doNotTrack = false,
+    doNotTrack,
     enabledInDevelopment = false,
     endpointUrl = "https://cloud.umami.is",
     environment,
-    errors = false,
-    excludeHash = false,
-    excludeSearch = false,
+    errors,
+    excludeHash,
+    excludeSearch,
     fetchCredentials,
     hostUrl = "https://cloud.umami.is",
     id,
-    performance = false,
+    performance,
     release,
     salt,
     saltRotation,
@@ -221,26 +240,26 @@ async function getInjectableWebAnalyticsContent({
   const hostname = new URL(endpointUrl).hostname;
   const src = `https://${hostname}/${trackerScriptName}`;
   const configAsString = [
-    !autotrack ? `script.setAttribute("data-auto-track", "${autotrack}")` : "",
-    !autoPageview ? `script.setAttribute("data-auto-pageview", "${autoPageview}")` : "",
+    booleanTrackerAttribute(logger, "autotrack", autotrack, "data-auto-track", true),
+    booleanTrackerAttribute(logger, "autoPageview", autoPageview, "data-auto-pageview", true),
     beforeSendHandler ? `script.setAttribute("data-before-send", ${toInlineScriptLiteral(beforeSendHandler)})` : "",
     domains.length > 0
       ? `script.setAttribute("data-domains", ${toInlineScriptLiteral(domains.join(","))})`
       : "",
-    doNotTrack ? `script.setAttribute("data-do-not-track", "${doNotTrack}")` : "",
+    booleanTrackerAttribute(logger, "doNotTrack", doNotTrack, "data-do-not-track", false),
     environment !== undefined
       ? `script.setAttribute("data-environment", ${toInlineScriptLiteral(environment)})`
       : "",
-    errors === true ? `script.setAttribute("data-errors", "true")` : "",
-    excludeHash ? `script.setAttribute("data-exclude-hash", "${excludeHash}")` : "",
-    excludeSearch ? `script.setAttribute("data-exclude-search", "${excludeSearch}")` : "",
+    booleanTrackerAttribute(logger, "errors", errors, "data-errors", false),
+    booleanTrackerAttribute(logger, "excludeHash", excludeHash, "data-exclude-hash", false),
+    booleanTrackerAttribute(logger, "excludeSearch", excludeSearch, "data-exclude-search", false),
     fetchCredentials !== undefined
       ? `script.setAttribute("data-fetch-credentials", ${toInlineScriptLiteral(fetchCredentials)})`
       : "",
     hostUrl !== "https://cloud.umami.is"
       ? `script.setAttribute("data-host-url", ${toInlineScriptLiteral(hostUrl)})`
       : "",
-    performance ? `script.setAttribute("data-performance", "${performance}")` : "",
+    booleanTrackerAttribute(logger, "performance", performance, "data-performance", false),
     release !== undefined ? `script.setAttribute("data-release", ${toInlineScriptLiteral(release)})` : "",
     salt ? `script.setAttribute("data-salt", ${toInlineScriptLiteral(salt)})` : "",
     saltRotation ? `script.setAttribute("data-salt-rotation", ${toInlineScriptLiteral(saltRotation)})` : "",
