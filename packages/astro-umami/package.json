@@ -51,7 +51,7 @@
   },
   "devDependencies": {
     "@typescript/native": "catalog:",
-    "tsdown": "0.23.7",
+    "tsdown": "0.23.8",
     "typescript": "catalog:"
   },
   "publishConfig": {
