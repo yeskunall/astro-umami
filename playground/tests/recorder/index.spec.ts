@@ -9,10 +9,10 @@ const assets = "http://127.0.0.1:4322/umami";
 const override = process.env.PLAYGROUND_SCENARIO === "recorder-host";
 const collectorUrl = override ? "http://127.0.0.1:4323/collect" : assets;
 const configUrl = `${collectorUrl}/api/websites/${website}/recorder`;
-async function rewriteBootstrap(route: Route, rewrite: (tag: string) => string) {
+async function rewriteBootstrap(route: Route, rewrite: (script: string) => string) {
   const response = await route.fetch();
   const html = await response.text();
-  const body = html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, tag => tag.includes(`${assets}/tracker.js`) ? rewrite(tag) : tag);
+  const body = html.replace(/(<script\b[^>]*>)([\s\S]*?)(<\/script\b[^>]*>)/gi, (tag, open: string, script: string, close: string) => script.includes(`${assets}/tracker.js`) ? `${open}${rewrite(script)}${close}` : tag);
   expect(body).not.toBe(html);
   await route.fulfill({ response, body });
 }
@@ -94,7 +94,7 @@ for (const { name, replay, heatmap } of modes) {
       if (!override && replay && heatmap) {
         const historyHandler = await page.evaluateHandle(() => history.pushState);
         // Make Astro execute the incoming inline bootstrap again after swapping the head.
-        await page.route("**/next", route => rewriteBootstrap(route, tag => tag.replace("</script>", "\n/* next */</script>")), { times: 1 });
+        await page.route("**/next", route => rewriteBootstrap(route, script => `${script}\n/* next */`), { times: 1 });
         await page.getByRole("link", { name: "Next page" }).click();
         await expect(page.getByRole("heading", { name: "Next" })).toBeVisible();
         await page.clock.runFor(350);
