@@ -15,13 +15,15 @@ export default defineConfig({
   outputDir: `test-results/${scenario}`,
   retries: process.env.CI ? 2 : 0,
   use: {
-    baseURL: "http://localhost:4321",
+    baseURL: "http://127.0.0.1:4321",
     trace: "on-first-retry",
   },
   webServer: {
-    command: "pnpm dev",
-    url: "http://localhost:4321",
-    env: { PLAYGROUND_SCENARIO: scenario },
+    command: scenario === "recorder-host"
+      ? "pnpm exec astro build && pnpm preview --host 127.0.0.1"
+      : "pnpm dev --host 127.0.0.1",
+    url: "http://127.0.0.1:4321",
+    env: { PLAYGROUND_SCENARIO: scenario, ASTRO_PREVIEW_BACKGROUND: "0" },
     reuseExistingServer: false,
   },
   workers: process.env.CI ? 1 : undefined,

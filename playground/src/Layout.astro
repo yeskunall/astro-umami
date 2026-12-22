@@ -1,0 +1,18 @@
+---
+import { ClientRouter } from "astro:transitions";
+
+const { title } = Astro.props;
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8" />
+		<title>{title}</title>
+		<ClientRouter />
+	</head>
+	<body>
+		<h1>{title}</h1>
+		<slot />
+	</body>
+</html>
