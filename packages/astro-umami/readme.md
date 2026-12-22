@@ -84,6 +84,8 @@ On Umami Cloud, both features require a [Business or Enterprise plan](https://um
 
 **Replay privacy.** Obtain consent before loading the recorder where required. `recorder: true` loads it automatically and does not wait for a consent prompt. Use strict masking for page text in addition to input masking, and a block selector such as `.sensitive-widget` to fully exclude sensitive elements. Verify what your configuration captures before collecting real sessions. Unsaved Cloud replays expire after 30 days. Self-hosted Umami does not delete replays automatically, so set a retention policy for your instance.
 
+In Umami v3.5.1, `recorder.js` does not check `domains`, `doNotTrack`, or `localStorage["umami.disabled"]`. On an excluded page the tracker creates no session, but the browser still downloads the recorder and requests its configuration. Setting `umami.disabled` after a session exists stops tracker requests but does not stop recorder uploads. Do not load the integration where those opt-outs must also block recorder requests.
+
 **Heatmap previews.** Heatmaps work independently of Replays and overlay clicks and scroll depth on a live iframe. On the tracked pages, allow the dashboard origin in the `Content-Security-Policy` response header, for example `frame-ancestors 'self' https://cloud.umami.is`, and remove conflicting `X-Frame-Options` headers. For self-hosting, use the origin where you open the dashboard.
 
 ### Use a self-hosted endpoint or proxy

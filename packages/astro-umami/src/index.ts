@@ -144,7 +144,7 @@ interface Options extends UmamiOptions {
    *
    * Incompatible with `withPartytown`. With `autotrack: false` or `autoPageview: false`, call `umami.track()` promptly and make sure the collector returns a session. In v3.5.1, the recorder waits about five seconds after config loads and the document is ready.
    *
-   * Obtain consent before loading where required and use masking and block selectors to protect sensitive content. Unsaved Cloud replays expire after 30 days; self-hosted replays are not deleted automatically. Heatmap previews need the dashboard origin in the tracked pages' `Content-Security-Policy: frame-ancestors` response header and no conflicting `X-Frame-Options`.
+   * Obtain consent before loading where required and use masking and block selectors to protect sensitive content. Unsaved Cloud replays expire after 30 days; self-hosted replays are not deleted automatically. Heatmap previews need the dashboard origin in the tracked pages' `Content-Security-Policy: frame-ancestors` response header and no conflicting `X-Frame-Options`. In Umami v3.5.1, the recorder does not check `domains`, `doNotTrack`, or `localStorage["umami.disabled"]`; load the integration only where those opt-outs do not need to block recorder requests.
    *
    * @default false
    * @see https://docs.umami.is/docs/replays
