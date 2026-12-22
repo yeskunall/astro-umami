@@ -285,7 +285,6 @@ async function getInjectableWebAnalyticsContent({
 
   return `
     (function () {
-      // ClientRouter can replace the head without replacing the window.
       var key = Symbol.for(${toInlineScriptLiteral(`@yeskunall/astro-umami:${JSON.stringify([id, trackerSrc, hostUrl])}`)});
       if (window[key]) return;
       window[key] = true;
@@ -305,7 +304,6 @@ async function getInjectableWebAnalyticsContent({
       ${withPartytown
         ? appendScripts
         : `
-        // Let ClientRouter finish walking its live script list before inserting executable tags.
         queueMicrotask(function () { ${appendScripts} });
       `}
     })()
