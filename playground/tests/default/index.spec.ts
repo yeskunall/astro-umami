@@ -170,16 +170,19 @@ test("`src` matches", async ({ page }) => {
   );
 
   expect(src).toBe("https://cloud.umami.is/script.js");
+  await expect(page.locator("script[data-website-id]")).toHaveCount(1);
 });
 
-test("`trackerScriptName` is escaped in the `src` URL", async () => {
+test("tracker URL keeps the endpoint directory and encodes the custom filename", async ({ page }) => {
   const script = await getScript({
     id: "94db1cb1-74f4-4a40-ad6c-962362670409",
+    endpointUrl: "http://localhost:3000/umami",
     trackerScriptName: "tracker\".js",
   });
 
-  expect(() => new Function(script)).not.toThrow();
-  expect(script).toContain(`script.setAttribute("src", "https://cloud.umami.is/tracker\\".js");`);
+  await page.route(/tracker.*\.js/, route => route.fulfill({ body: "" }));
+  await page.setContent(`<head><script>${script}</script></head>`);
+  await expect(page.locator("script[data-website-id]")).toHaveAttribute("src", "http://localhost:3000/umami/tracker%22.js");
 });
 
 test("`id` matches", async ({ page }) => {
@@ -251,6 +254,16 @@ test("`hostUrl` matches", async ({ page }) => {
   );
 
   expect(hostUrl).toBe("https://analytics.eu.umami.is");
+});
+
+test("distinct collectors can share a website ID", async ({ page }) => {
+  await page.route("https://cloud.umami.is/script.js", route => route.fulfill({ body: "" }));
+  const hosts = ["https://cloud.umami.is", "https://example.com/umami"];
+  const bootstraps = await Promise.all(hosts.map(hostUrl => getScript({ id: "test", hostUrl })));
+  await page.setContent(bootstraps.map(script => `<script>${script}</script>`).join(""));
+  for (const host of hosts) {
+    await expect(page.locator(`script[data-website-id="test"][data-host-url="${host}"]`)).toHaveCount(1);
+  }
 });
 
 test("`performance` enabled", async ({ page }) => {
@@ -424,6 +437,15 @@ test("`withPartytown` enabled", async ({ page }) => {
   );
 
   expect(hostUrl).toBe("text/partytown");
+});
+
+test("the recorder requires the main thread", async ({ page }) => {
+  const options = { id: "test", recorder: true, withPartytown: true };
+  await expect(getScript(options)).rejects.toThrow(/`recorder`.*`withPartytown`/);
+  const error = page.waitForEvent("pageerror");
+  await page.setContent(`<script>${await getScript(options, "dev")}</script>`);
+  expect((await error).message).toMatch(/`recorder`.*`withPartytown`/);
+  await expect(page.locator("script[data-website-id]")).toHaveCount(0);
 });
 
 test("`errors` enables error tracking", async ({ page }) => {

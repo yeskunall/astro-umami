@@ -1,6 +1,10 @@
 import { expect, test } from "@playwright/test";
 
 test("`autoPageview` disabled", async ({ page }) => {
+  const recorderRequests: string[] = [];
+  page.on("request", (req) => {
+    if (/\/recorder(?:\.js)?$/.test(req.url())) recorderRequests.push(req.url());
+  });
   await page.route("https://cloud.umami.is/script.js", route => route.fulfill({
     contentType: "application/javascript",
     body: "",
@@ -32,4 +36,7 @@ test("`autoPageview` disabled", async ({ page }) => {
   expect(attributes.release).toBeUndefined();
   expect(attributes.salt).toBeUndefined();
   expect(attributes.saltRotation).toBeUndefined();
+  // This scenario opts into recorder but leaves development collection disabled.
+  await expect(page.locator("script[data-website-id]")).toHaveCount(1);
+  expect(recorderRequests).toEqual([]);
 });

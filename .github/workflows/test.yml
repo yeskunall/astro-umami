@@ -26,6 +26,9 @@ jobs:
           - default
           - auto-pageview
           - enabled-in-development
+        include:
+          - node-version: 24
+            scenario: recorder
     timeout-minutes: 30
     defaults:
       run:
@@ -44,4 +47,14 @@ jobs:
         working-directory: packages/astro-umami
       - run: pnpm run types:check
         working-directory: packages/astro-umami
+      - name: Copy Umami v3.5.1 browser bundles
+        if: matrix.scenario == 'recorder'
+        run: |
+          dir="$RUNNER_TEMP/umami-3.5.1"
+          mkdir -p "$dir"
+          container=$(docker create ghcr.io/umami-software/umami:3.5.1@sha256:3a7d6bc4a873db874c0674fd38cddb2507d416dc7beccacd19e2d196d02222a0)
+          trap 'docker rm "$container" >/dev/null' EXIT
+          docker cp "$container:/app/public/script.js" "$dir/script.js"
+          docker cp "$container:/app/public/recorder.js" "$dir/recorder.js"
+          echo "UMAMI_BUNDLES_DIR=$dir" >> "$GITHUB_ENV"
       - run: pnpm run test:${{ matrix.scenario }}

@@ -38,10 +38,10 @@ interface UmamiOptions {
   doNotTrack?: boolean;
   /**
    *
-   * The endpoint where your Umami instance is located.
+   * Directory that serves the tracker and recorder scripts, with or without a trailing slash.
    *
    * @default https://cloud.umami.is
-   * @example https://umami-on.fly.dev
+   * @example http://localhost:3000/umami
    */
   endpointUrl?: string;
   /**
@@ -72,14 +72,14 @@ interface UmamiOptions {
   /**
    * Sets the [`credentials`](https://developer.mozilla.org/en-US/docs/Web/API/RequestInit#credentials) mode for the requests the tracker sends. The default is `omit`. Use `include` if a proxy in front of your Umami collection endpoint needs cookies.
    *
-   * @remarks [`fetchCredentials`](https://developer.mozilla.org/en-US/docs/Web/API/RequestInit#credentials) does not apply to requests sent to report errors. Those always use `omit`.
+   * @remarks Error reports and recorder configuration and upload requests always use `omit` in Umami v3.5.1.
    *
    * @default omit
    * @see [https://docs.umami.is/docs/tracker-configuration#data-fetch-credentials](https://docs.umami.is/docs/tracker-configuration#data-fetch-credentials)
    */
   fetchCredentials?: FetchCredentials;
   /**
-   * Override the location where your analytics data is sent.
+   * Override the collector for the tracker and recorder without changing where the scripts load. If omitted, each script uses its own default.
    */
   hostUrl?: string;
   /**
@@ -132,11 +132,25 @@ interface UmamiOptions {
 
 interface Options extends UmamiOptions {
   /**
-   * Enable tracking during development. This has no effect in production.
+   * Enable tracking during development, including loading the recorder if opted in. This has no effect in production.
    *
    * @default false
    */
   enabledInDevelopment?: boolean;
+  /**
+   * Load one `recorder.js` for both Replays and Heatmaps. Enable either feature under **Replays & Heatmaps** in the website's Umami settings. The dashboard controls sampling, masking, duration, and blocked selectors.
+   *
+   * Requires Umami Cloud Business or Enterprise, or self-hosted Umami v3.1.0+ for Replays and v3.2.0+ for Heatmaps. Use v3.5.1 or later for ClientRouter Back/Forward tracking.
+   *
+   * Incompatible with `withPartytown`. With `autotrack: false` or `autoPageview: false`, call `umami.track()` promptly and make sure the collector returns a session. In v3.5.1, the recorder waits about five seconds after config loads and the document is ready.
+   *
+   * Obtain consent before loading where required and use masking and block selectors to protect sensitive content. Unsaved Cloud replays expire after 30 days; self-hosted replays are not deleted automatically. Heatmap previews need the dashboard origin in the tracked pages' `Content-Security-Policy: frame-ancestors` response header and no conflicting `X-Frame-Options`. In Umami v3.5.1, the recorder does not check `domains`, `doNotTrack`, or `localStorage["umami.disabled"]`; load the integration only where those opt-outs do not need to block recorder requests.
+   *
+   * @default false
+   * @see https://docs.umami.is/docs/replays
+   * @see https://docs.umami.is/docs/heatmaps
+   */
+  recorder?: boolean;
   /**
    * Serve the tracking script using [Partytown](https://partytown.qwik.dev/).
    *
@@ -173,9 +187,10 @@ async function getInjectableWebAnalyticsContent({
     excludeHash = false,
     excludeSearch = false,
     fetchCredentials,
-    hostUrl = "https://cloud.umami.is",
+    hostUrl,
     id,
     performance = false,
+    recorder = false,
     release,
     salt,
     saltRotation,
@@ -214,12 +229,20 @@ async function getInjectableWebAnalyticsContent({
     );
   }
 
+  if (recorder && withPartytown) {
+    return configError("The `recorder` option cannot be used with `withPartytown`. The recorder needs the main thread.");
+  }
+
   if (salt && saltRotation) {
     logger.warn("Both `salt` and `saltRotation` are set. `salt` wins, so `saltRotation` is ignored.");
   }
 
-  const hostname = new URL(endpointUrl).hostname;
-  const src = `https://${hostname}/${trackerScriptName}`;
+  const endpoint = new URL(endpointUrl);
+  if (!endpoint.pathname.endsWith("/")) endpoint.pathname += "/";
+  const trackerSrc = new URL(trackerScriptName, endpoint).href;
+  const recorderSrc = recorder && (mode === "production" || enabledInDevelopment)
+    ? new URL("recorder.js", endpoint).href
+    : undefined;
   const configAsString = [
     !autotrack ? `script.setAttribute("data-auto-track", "${autotrack}")` : "",
     !autoPageview ? `script.setAttribute("data-auto-pageview", "${autoPageview}")` : "",
@@ -237,9 +260,6 @@ async function getInjectableWebAnalyticsContent({
     fetchCredentials !== undefined
       ? `script.setAttribute("data-fetch-credentials", ${toInlineScriptLiteral(fetchCredentials)})`
       : "",
-    hostUrl !== "https://cloud.umami.is"
-      ? `script.setAttribute("data-host-url", ${toInlineScriptLiteral(hostUrl)})`
-      : "",
     performance ? `script.setAttribute("data-performance", "${performance}")` : "",
     release !== undefined ? `script.setAttribute("data-release", ${toInlineScriptLiteral(release)})` : "",
     salt ? `script.setAttribute("data-salt", ${toInlineScriptLiteral(salt)})` : "",
@@ -250,46 +270,42 @@ async function getInjectableWebAnalyticsContent({
     .filter(Boolean)
     .join(";\n");
 
-  const commonScript = `
-    var script = document.createElement("script");
-    var viewTransitionsEnabled = document.querySelector("meta[name='astro-view-transitions-enabled']")?.content;
+  const development = mode === "development"
+    ? enabledInDevelopment
+      ? `localStorage.removeItem("umami.disabled");`
+      : `localStorage.setItem("umami.disabled", "1");`
+    : "";
 
-    script.setAttribute("src", ${toInlineScriptLiteral(src)});
-    script.setAttribute("defer", true);
-    script.setAttribute("data-website-id", ${toInlineScriptLiteral(id)});
+  const appendScripts = `
+    var script = createScript(${toInlineScriptLiteral(trackerSrc)});
     ${configAsString};
-
-    if (!!viewTransitionsEnabled) {
-      script.setAttribute("data-astro-rerun", true);
-    }
-
-    var head = document.querySelector("head");
-    head.appendChild(script);
+    document.head.appendChild(script);
+    ${recorderSrc ? `document.head.appendChild(createScript(${toInlineScriptLiteral(recorderSrc)}));` : ""}
   `;
-
-  if (mode === "development") {
-    if (enabledInDevelopment) {
-      return `
-        (function () {
-          localStorage.removeItem("umami.disabled");
-
-          ${commonScript}
-        })()
-      `;
-    }
-
-    return `
-      (function () {
-        localStorage.setItem("umami.disabled", "1");
-
-        ${commonScript}
-      })()
-    `;
-  }
 
   return `
     (function () {
-      ${commonScript}
+      var key = Symbol.for(${toInlineScriptLiteral(`@yeskunall/astro-umami:${JSON.stringify([id, trackerSrc, hostUrl])}`)});
+      if (window[key]) return;
+      window[key] = true;
+
+      ${development}
+
+      function createScript(src) {
+        var script = document.createElement("script");
+        script.src = src;
+        script.defer = true;
+        ${recorderSrc ? "script.async = false;" : ""}
+        script.setAttribute("data-website-id", ${toInlineScriptLiteral(id)});
+        ${hostUrl !== undefined ? `script.setAttribute("data-host-url", ${toInlineScriptLiteral(hostUrl)});` : ""}
+        return script;
+      }
+
+      ${withPartytown
+        ? appendScripts
+        : `
+        queueMicrotask(function () { ${appendScripts} });
+      `}
     })()
   `;
 }
