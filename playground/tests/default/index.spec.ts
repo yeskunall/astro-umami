@@ -38,8 +38,7 @@ test("tracker boolean attributes omit defaults and warn about malformed options"
   for (const [options, invalidOptions] of [
     [{}, []],
     [{ autotrack: true, autoPageview: true, doNotTrack: false, errors: false, excludeHash: false, excludeSearch: false, performance: false }, []],
-    [{ autotrack: 0, autoPageview: null, doNotTrack: "true", errors: "true", excludeHash: 1, excludeSearch: "false", performance: "true" },
-      ["autotrack", "autoPageview", "doNotTrack", "errors", "excludeHash", "excludeSearch", "performance"]],
+    [{ autotrack: 0, autoPageview: null, doNotTrack: "true", errors: "true", excludeHash: 1, excludeSearch: "false", performance: "true" }, ["autotrack", "autoPageview", "doNotTrack", "errors", "excludeHash", "excludeSearch", "performance"]],
   ] as const) {
     const warnings: string[] = [];
     const script = await getScript({ id: "test", ...options } as Parameters<typeof umami>[0], "build", (message) => {
