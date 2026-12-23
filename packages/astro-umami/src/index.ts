@@ -1,9 +1,11 @@
 import type { AstroIntegration, AstroIntegrationLogger } from "astro";
 
+type BooleanTrackerOption = {
+  [K in keyof UmamiOptions]-?: UmamiOptions[K] extends boolean | undefined ? K : never;
+}[keyof UmamiOptions];
 type OptionalExceptFor<T, K extends keyof T> = {
   [P in keyof T]: P extends K ? T[P] : T[P] | undefined;
 } & Pick<T, K>;
-
 type FetchCredentials = (typeof FETCH_CREDENTIALS_VALUES)[number];
 type SaltRotation = (typeof SALT_ROTATION_VALUES)[number];
 
@@ -145,11 +147,39 @@ interface Options extends UmamiOptions {
   withPartytown?: boolean;
 }
 
+const BOOLEAN_TRACKER_ATTRIBUTES: ReadonlyArray<readonly [BooleanTrackerOption, string, boolean]> = [
+  ["autotrack", "data-auto-track", true],
+  ["autoPageview", "data-auto-pageview", true],
+  ["doNotTrack", "data-do-not-track", false],
+  ["errors", "data-errors", false],
+  ["excludeHash", "data-exclude-hash", false],
+  ["excludeSearch", "data-exclude-search", false],
+  ["performance", "data-performance", false],
+];
 const FETCH_CREDENTIALS_VALUES = ["omit", "same-origin", "include"] as const;
 const SALT_ROTATION_VALUES = ["hourly", "daily", "weekly", "monthly"] as const;
 
 const toInlineScriptLiteral = (value: string) =>
   JSON.stringify(value).replace(/</g, "\\u003C");
+
+function booleanTrackerAttribute(
+  logger: AstroIntegrationLogger,
+  option: BooleanTrackerOption,
+  value: unknown,
+  attribute: string,
+  defaultValue: boolean,
+): string {
+  if (value === undefined) {
+    return "";
+  }
+
+  if (typeof value !== "boolean") {
+    logger.warn(`Invalid \`${option}\` option. Expected a boolean. Using the default (${defaultValue}).`);
+    return "";
+  }
+
+  return value === defaultValue ? "" : `script.setAttribute("${attribute}", "${value}")`;
+}
 
 async function getInjectableWebAnalyticsContent({
   logger,
@@ -161,21 +191,14 @@ async function getInjectableWebAnalyticsContent({
   options: OptionalExceptFor<Options, "id">;
 }): Promise<string> {
   const {
-    autotrack = true,
-    autoPageview = true,
     beforeSendHandler,
     domains = [],
-    doNotTrack = false,
     enabledInDevelopment = false,
     endpointUrl = "https://cloud.umami.is",
     environment,
-    errors = false,
-    excludeHash = false,
-    excludeSearch = false,
     fetchCredentials,
     hostUrl = "https://cloud.umami.is",
     id,
-    performance = false,
     release,
     salt,
     saltRotation,
@@ -221,26 +244,21 @@ async function getInjectableWebAnalyticsContent({
   const hostname = new URL(endpointUrl).hostname;
   const src = `https://${hostname}/${trackerScriptName}`;
   const configAsString = [
-    !autotrack ? `script.setAttribute("data-auto-track", "${autotrack}")` : "",
-    !autoPageview ? `script.setAttribute("data-auto-pageview", "${autoPageview}")` : "",
+    ...BOOLEAN_TRACKER_ATTRIBUTES.map(([option, attribute, defaultValue]) =>
+      booleanTrackerAttribute(logger, option, options[option], attribute, defaultValue)),
     beforeSendHandler ? `script.setAttribute("data-before-send", ${toInlineScriptLiteral(beforeSendHandler)})` : "",
     domains.length > 0
       ? `script.setAttribute("data-domains", ${toInlineScriptLiteral(domains.join(","))})`
       : "",
-    doNotTrack ? `script.setAttribute("data-do-not-track", "${doNotTrack}")` : "",
     environment !== undefined
       ? `script.setAttribute("data-environment", ${toInlineScriptLiteral(environment)})`
       : "",
-    errors === true ? `script.setAttribute("data-errors", "true")` : "",
-    excludeHash ? `script.setAttribute("data-exclude-hash", "${excludeHash}")` : "",
-    excludeSearch ? `script.setAttribute("data-exclude-search", "${excludeSearch}")` : "",
     fetchCredentials !== undefined
       ? `script.setAttribute("data-fetch-credentials", ${toInlineScriptLiteral(fetchCredentials)})`
       : "",
     hostUrl !== "https://cloud.umami.is"
       ? `script.setAttribute("data-host-url", ${toInlineScriptLiteral(hostUrl)})`
       : "",
-    performance ? `script.setAttribute("data-performance", "${performance}")` : "",
     release !== undefined ? `script.setAttribute("data-release", ${toInlineScriptLiteral(release)})` : "",
     salt ? `script.setAttribute("data-salt", ${toInlineScriptLiteral(salt)})` : "",
     saltRotation ? `script.setAttribute("data-salt-rotation", ${toInlineScriptLiteral(saltRotation)})` : "",
