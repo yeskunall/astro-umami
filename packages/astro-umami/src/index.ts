@@ -1,9 +1,11 @@
 import type { AstroIntegration, AstroIntegrationLogger } from "astro";
 
+type BooleanTrackerOption = {
+  [K in keyof UmamiOptions]-?: UmamiOptions[K] extends boolean | undefined ? K : never;
+}[keyof UmamiOptions];
 type OptionalExceptFor<T, K extends keyof T> = {
   [P in keyof T]: P extends K ? T[P] : T[P] | undefined;
 } & Pick<T, K>;
-
 type FetchCredentials = (typeof FETCH_CREDENTIALS_VALUES)[number];
 type SaltRotation = (typeof SALT_ROTATION_VALUES)[number];
 
@@ -145,13 +147,6 @@ interface Options extends UmamiOptions {
   withPartytown?: boolean;
 }
 
-const FETCH_CREDENTIALS_VALUES = ["omit", "same-origin", "include"] as const;
-const SALT_ROTATION_VALUES = ["hourly", "daily", "weekly", "monthly"] as const;
-
-type BooleanTrackerOption = {
-  [K in keyof UmamiOptions]-?: UmamiOptions[K] extends boolean | undefined ? K : never;
-}[keyof UmamiOptions];
-
 const BOOLEAN_TRACKER_ATTRIBUTES: ReadonlyArray<readonly [BooleanTrackerOption, string, boolean]> = [
   ["autotrack", "data-auto-track", true],
   ["autoPageview", "data-auto-pageview", true],
@@ -161,6 +156,8 @@ const BOOLEAN_TRACKER_ATTRIBUTES: ReadonlyArray<readonly [BooleanTrackerOption, 
   ["excludeSearch", "data-exclude-search", false],
   ["performance", "data-performance", false],
 ];
+const FETCH_CREDENTIALS_VALUES = ["omit", "same-origin", "include"] as const;
+const SALT_ROTATION_VALUES = ["hourly", "daily", "weekly", "monthly"] as const;
 
 const toInlineScriptLiteral = (value: string) =>
   JSON.stringify(value).replace(/</g, "\\u003C");
