@@ -9,6 +9,9 @@
     "url": "https://kunall.dev"
   },
   "license": "MIT",
+  "engines": {
+    "node": ">=22.23.4"
+  },
   "homepage": "https://github.com/yeskunall/astro-umami#readme",
   "repository": "yeskunall/astro-umami",
   "bugs": {
@@ -48,7 +51,7 @@
   },
   "devDependencies": {
     "@typescript/native": "catalog:",
-    "tsdown": "0.23.7",
+    "tsdown": "0.23.8",
     "typescript": "catalog:"
   },
   "publishConfig": {
